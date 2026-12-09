@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Jom Kira</title>
-<meta name="claude:search" content="Jom Kira is a kid-friendly math practice app for Malaysian Year 1 and Year 2 (Darjah 1 dan 2) students. Children pick a grade and a topic such as numbers, addition, subtraction, multiplication, division, money in ringgit, telling time or shapes, choose one of ten levels from easy drills to higher-order word problems, read a short how-to, then pick from big multiple-choice answers and press submit for ten questions while writing their working on a pencil scratchpad, earning stars. Pastel, playful design with a bunny mascot, switchable between Bahasa Melayu and English.">
+<meta name="claude:search" content="Jom Kira is a kid-friendly math practice app for Malaysian Year 1 and Year 2 (Darjah 1 dan 2) students. Children pick a grade and a topic such as numbers, addition, subtraction, multiplication, division, money in ringgit, telling time or shapes, choose one of ten levels from easy drills to higher-order word problems, read a short how-to, then pick from big multiple-choice answers and press submit for ten questions while writing their working on a pencil scratchpad or drawing over the question itself, earning stars. Pastel, playful design with a bunny mascot, switchable between Bahasa Melayu and English.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jom Kira">
 <meta name="theme-color" content="#fff4d6">
@@ -15,7 +15,7 @@
    IDEA: a sticker workbook page, each topic a coloured tab, each right answer a gold star
    PICTURE: the question's own drawing (apples, ten-rods, clock, coins, shapes) big in the card
    COLOUR and TYPE: butter yellow ground, pastel topic colours, coral accent; system rounded font
-   LAYOUT: home = mascot band + grade/lang pills + topic grid; quiz = picture card, pencil scratchpad, 2x2 huge answers; levels = 10 per topic */
+   LAYOUT: home = mascot band + grade/lang pills + topic grid; quiz = picture card, pencil scratchpad + conteng overlay, 2x2 huge answers; levels = 10 per topic */
 :root{color-scheme:light;--bg:#fff4d6;--ink:#4a3348;--card:#fff;--co:#ff7a8a;--gold:#ffc23d;--mute:#9b8597}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%}
@@ -120,6 +120,19 @@ button:focus-visible{outline:4px solid #6aa8ff;outline-offset:3px}
 .intro .ex{background:#fff6e0;border:3px dashed #f0cf72;border-radius:20px;padding:12px 16px;font-size:clamp(20px,3vw,26px);margin-bottom:12px}
 .intro .tip{font-size:16px;color:var(--mute);text-align:center}
 .intro button{min-height:68px;padding:0 48px;border-radius:999px;font-size:28px;background:var(--co);color:#fff;box-shadow:0 6px 0 #d9566a;margin-top:6px}
+#quiz{position:relative}
+.ink{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;touch-action:none}
+#quiz.inkon .ink{pointer-events:auto}
+#quiz.inkon .card,#quiz.inkon .ans button.opt{box-shadow:0 0 0 4px #ffc23d,0 7px 0 #f0dca0}
+.help.on{background:#ffc23d}
+.itools{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:none;gap:8px;align-items:center;background:#fff;border-radius:999px;padding:8px 10px;box-shadow:0 6px 24px #4a334840,0 4px 0 #f0dca0;max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}
+#quiz.inkon .itools{display:flex}
+.itools span{padding:0 6px;color:var(--mute);font-size:16px}
+.itools button{width:48px;height:48px;border-radius:50%;background:#f4f4f8;display:grid;place-items:center}
+.itools button i{width:24px;height:24px;border-radius:50%;background:var(--c)}
+.itools button.on{outline:3px solid var(--co)}
+.itools .clr{width:auto;padding:0 14px;border-radius:999px;background:#ffe3e7;color:#c2475f;font-size:17px}
+.itools .done{width:auto;padding:0 18px;border-radius:999px;background:var(--co);color:#fff;font-size:18px}
 @media (min-width:900px) and (orientation:landscape){.qwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto;grid-template-areas:"card pad" "ans pad"}.vis svg{max-height:34vh}}
 </style>
 </head>
@@ -146,7 +159,9 @@ button:focus-visible{outline:4px solid #6aa8ff;outline-offset:3px}
 </section>
 
 <section class="scr" id="quiz">
-  <div class="bar"><button class="back" id="qback" aria-label="Menu">‹</button><div class="dots" id="dots"></div><span class="qtag" id="qtag"></span><button class="help" id="qhelp" aria-label="?">?</button></div>
+  <div class="bar"><button class="back" id="qback" aria-label="Menu">‹</button><div class="dots" id="dots"></div><span class="qtag" id="qtag"></span><button class="help ink-b" id="qink" aria-label="Conteng"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="#ffd166" stroke="#4a3348" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 20l1-5 4 4z" fill="#4a3348"/></svg></button><button class="help" id="qhelp" aria-label="?">?</button></div>
+  <canvas id="ink" class="ink"></canvas>
+  <div class="itools" id="itools"><span id="itl"></span><button data-c="#ff5a6e" class="on" aria-label="merah"><i style="--c:#ff5a6e"></i></button><button data-c="#3a78c4" aria-label="biru"><i style="--c:#3a78c4"></i></button><button data-c="#4a3348" aria-label="hitam"><i style="--c:#4a3348"></i></button><button data-c="#ffd400" data-h="1" aria-label="highlighter"><i style="--c:#ffd400;border-radius:4px;width:26px;height:14px"></i></button><button data-e="1" aria-label="eraser"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 15l9-9 6 6-7 7H7z" fill="#ffc7cd" stroke="#c2475f" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="clr" id="iclr"></button><button class="done" data-x="1" id="idone"></button></div>
   <div class="qwrap">
     <div class="card"><div class="fb" id="fb"></div><div class="qt" id="qt"></div><div class="vis" id="vis"></div></div>
     <div class="pad" id="pad"><canvas id="cv"></canvas><span class="padl" id="padl"></span>
@@ -177,7 +192,7 @@ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[
 const NM=['Ali','Aisyah','Mei Ling','Siva','Adam','Nurul','Farah','Kumar'];
 const T={
  bm:{sub:'Matematik Darjah 1 & 2',g1:'Darjah 1',g2:'Darjah 2',nombor:'Nombor',tambah:'Tambah',tolak:'Tolak',darab:'Darab',bahagi:'Bahagi',wang:'Wang',masa:'Masa',bentuk:'Bentuk',
-  lvl:'Level',tiers:['Mudah','Sederhana','KBAT'],go:'Mula!',pad:'Ruang kira: tulis jalan kira di sini',clr:'Padam',eg:'Contoh',send:'Hantar jawapan',
+  lvl:'Level',tiers:['Mudah','Sederhana','KBAT'],go:'Mula!',pad:'Ruang kira: tulis jalan kira di sini',clr:'Padam',eg:'Contoh',ink:'Conteng soalan',done:'Siap',send:'Hantar jawapan',
   tip:'Guna Apple Pencil atau jari untuk kira di ruang kira.',lock:'Dapat 5 betul untuk buka level seterusnya.',parent:'Ibu bapa: buka semua level',parentOn:'Semua level dibuka (tekan untuk kunci semula)',
   count:'Ada berapa epal?',place:'Nombor apakah ini?',after:n=>`Nombor selepas ${n}?`,before:n=>`Nombor sebelum ${n}?`,max:'Mana nombor paling besar?',min:'Mana nombor paling kecil?',tens:n=>`Berapa puluh dalam ${n}?`,hund:n=>`Berapa ratus dalam ${n}?`,
   val:(d,n)=>`Apakah nilai digit ${d} dalam ${n}?`,next:'Apakah nombor seterusnya?',miss:'Apakah nombor yang hilang?',
@@ -248,7 +263,7 @@ const T={
      ['Baca setiap petunjuk. Buang jawapan yang tak padan satu-satu sampai tinggal satu.','6 permukaan segi empat sama → kubus']]
   }},
  en:{sub:'Year 1 & 2 Maths',g1:'Year 1',g2:'Year 2',nombor:'Numbers',tambah:'Add',tolak:'Subtract',darab:'Multiply',bahagi:'Divide',wang:'Money',masa:'Time',bentuk:'Shapes',
-  lvl:'Level',tiers:['Easy','Medium','HOTS'],go:'Start!',pad:'Working space: show your working here',clr:'Clear',eg:'Example',send:'Submit answer',
+  lvl:'Level',tiers:['Easy','Medium','HOTS'],go:'Start!',pad:'Working space: show your working here',clr:'Clear',eg:'Example',ink:'Draw on question',done:'Done',send:'Submit answer',
   tip:'Use the Apple Pencil or your finger in the working space.',lock:'Get 5 right to unlock the next level.',parent:'Parents: unlock all levels',parentOn:'All levels unlocked (tap to lock again)',
   count:'How many apples?',place:'What number is this?',after:n=>`What comes after ${n}?`,before:n=>`What comes before ${n}?`,max:'Which number is the biggest?',min:'Which number is the smallest?',tens:n=>`How many tens in ${n}?`,hund:n=>`How many hundreds in ${n}?`,
   val:(d,n)=>`What is the value of the digit ${d} in ${n}?`,next:'What number comes next?',miss:'What is the missing number?',
@@ -530,24 +545,33 @@ function makeQ(k,lv){const L=t();let ti=tierOf(lv);
  if(lv===9&&Math.random()<.3)return G[k](S.g,1,5,L);
  return G[k](S.g,ti,ti===0?lv:ti===1?lv-3:0,L)}
 
-/* ---------- scratchpad ---------- */
-const cv=$('#cv'),cx=cv.getContext('2d');let strokes=[],cur=null,penSeen=false,col='#4a3348',erase=false;
-function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);redraw()}
-const padRO=new ResizeObserver(fit);padRO.observe(cv);
-function seg(st,a,b){cx.globalCompositeOperation=st.e?'destination-out':'source-over';cx.strokeStyle=st.c;cx.lineCap=cx.lineJoin='round';cx.lineWidth=st.e?28:2+5*(b[2]||.5);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
-function redraw(){cx.clearRect(0,0,cv.width,cv.height);for(const st of strokes){const p=st.p;if(p.length===1)seg(st,p[0],[p[0][0]+.1,p[0][1],p[0][2]]);for(let i=1;i<p.length;i++)seg(st,p[i-1],p[i])}}
-const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,e.pointerType==='pen'?e.pressure:.5]};
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;e.preventDefault();cv.setPointerCapture(e.pointerId);cur={c:col,e:erase,p:[pt(e)],id:e.pointerId};strokes.push(cur);seg(cur,cur.p[0],[cur.p[0][0]+.1,cur.p[0][1],cur.p[0][2]])});
-cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==cur.id)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e]){const p=pt(ev);seg(cur,cur.p[cur.p.length-1],p);cur.p.push(p)}});
-const endS=e=>{if(cur&&e.pointerId===cur.id)cur=null};cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
-const clearPad=()=>{strokes=[];redraw()};
-$('#tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='clr')return clearPad();erase=!!b.dataset.e;if(b.dataset.c)col=b.dataset.c;[...$('#tools').children].forEach(x=>x.classList.toggle('on',x===b))};
+/* ---------- drawing (scratchpad + conteng overlay) ---------- */
+let penSeen=false;
+function Pad(cv,tool){const cx=cv.getContext('2d');let strokes=[],cur=null;
+ function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);redraw()}
+ new ResizeObserver(fit).observe(cv);
+ function seg(st,a,b){cx.globalCompositeOperation=st.e?'destination-out':'source-over';cx.globalAlpha=1;cx.strokeStyle=st.c;cx.lineCap=cx.lineJoin='round';cx.lineWidth=st.e?28:2+5*(b[2]||.5);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
+ function path(st){cx.globalCompositeOperation='source-over';cx.globalAlpha=.38;cx.strokeStyle=st.c;cx.lineCap=cx.lineJoin='round';cx.lineWidth=22;cx.beginPath();cx.moveTo(st.p[0][0],st.p[0][1]);for(const q of st.p)cx.lineTo(q[0],q[1]);if(st.p.length===1)cx.lineTo(st.p[0][0]+.1,st.p[0][1]);cx.stroke();cx.globalAlpha=1}
+ function draw(st){if(st.h)return path(st);const p=st.p;if(p.length===1)seg(st,p[0],[p[0][0]+.1,p[0][1],p[0][2]]);for(let i=1;i<p.length;i++)seg(st,p[i-1],p[i])}
+ function redraw(){cx.clearRect(0,0,cv.width,cv.height);strokes.forEach(draw)}
+ const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,e.pointerType==='pen'?e.pressure:.5]};
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;e.preventDefault();cv.setPointerCapture(e.pointerId);const tl=tool();cur={c:tl.c,e:tl.e,h:tl.h,p:[pt(e)],id:e.pointerId};strokes.push(cur);draw(cur)});
+ cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==cur.id)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e]){const p=pt(ev);if(!cur.h)seg(cur,cur.p[cur.p.length-1],p);cur.p.push(p)}if(cur.h)redraw()});
+ const endS=e=>{if(cur&&e.pointerId===cur.id)cur=null};cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
+ return{fit,clear(){strokes=[];redraw()}}}
+const toolbar=(el,clr,state)=>{el.onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.x)return;if(b.classList.contains('clr'))return clr();state.e=!!b.dataset.e;state.h=!!b.dataset.h;if(b.dataset.c)state.c=b.dataset.c;[...el.querySelectorAll('button:not(.clr):not([data-x])')].forEach(x=>x.classList.toggle('on',x===b))}};
+const PT={c:'#4a3348'},IT={c:'#ff5a6e'};
+const pad=Pad($('#cv'),()=>PT),ink=Pad($('#ink'),()=>IT);
+const fit=()=>{pad.fit();ink.fit()},clearPad=()=>{pad.clear();ink.clear()};
+toolbar($('#tools'),()=>pad.clear(),PT);toolbar($('#itools'),()=>ink.clear(),IT);
+const setInk=on=>{$('#quiz').classList.toggle('inkon',on);$('#qink').classList.toggle('on',on)};
+$('#qink').onclick=()=>setInk(!$('#quiz').classList.contains('inkon'));$('#idone').onclick=()=>setInk(false);
 
 /* ---------- quiz flow ---------- */
 let Q={};
 function intro(){const L=t(),ti=tierOf(Q.lv),[p,ex]=L.I[Q.k][ti];$('#ib').style.setProperty('--c',COL[Q.k][0]);$('#ib').textContent=`${L.lvl} ${Q.lv} · ${L.tiers[ti]}`;$('#ih').textContent=L[Q.k];$('#ip').textContent=p;$('#ie').textContent=`${L.eg}: ${ex}`;$('#it').textContent=L.tip;$('#igo').textContent=L.go;$('#ov').classList.add('on')}
 $('#igo').onclick=()=>$('#ov').classList.remove('on');$('#qhelp').onclick=intro;
-function start(k,lv){Q={k,lv,i:0,ok:0,res:[]};const L=t();$('#qtag').style.setProperty('--c',COL[k][0]);$('#qtag').textContent=`${L[k]} · ${L.lvl} ${lv}`;$('#padl').textContent=L.pad;$('#clr').textContent=L.clr;show('quiz');fit();next();intro()}
+function start(k,lv){Q={k,lv,i:0,ok:0,res:[]};const L=t();$('#qtag').style.setProperty('--c',COL[k][0]);$('#qtag').textContent=`${L[k]} · ${L.lvl} ${lv}`;$('#padl').textContent=L.pad;$('#clr').textContent=L.clr;$('#iclr').textContent=L.clr;$('#itl').textContent=L.ink;$('#idone').textContent=L.done;setInk(false);show('quiz');fit();next();intro()}
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
 function dots(){$('#dots').innerHTML=Array.from({length:10},(_,i)=>`<i class="${Q.res[i]===1?'ok':Q.res[i]===0?'no':i===Q.i?'cur':''}"></i>`).join('')}
 let last='';
