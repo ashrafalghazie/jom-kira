@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Jom Kira</title>
-<meta name="claude:search" content="Jom Kira is a kid-friendly math practice app for Malaysian Year 1 and Year 2 (Darjah 1 dan 2) students. Children pick a grade and a topic such as numbers, addition, subtraction, multiplication, division, money in ringgit, telling time or shapes, choose one of ten levels from easy drills to higher-order word problems, read a short how-to, then answer ten big multiple-choice questions while writing their working on a pencil scratchpad, earning stars. Pastel, playful design with a bunny mascot, switchable between Bahasa Melayu and English.">
+<meta name="claude:search" content="Jom Kira is a kid-friendly math practice app for Malaysian Year 1 and Year 2 (Darjah 1 dan 2) students. Children pick a grade and a topic such as numbers, addition, subtraction, multiplication, division, money in ringgit, telling time or shapes, choose one of ten levels from easy drills to higher-order word problems, read a short how-to, then pick from big multiple-choice answers and press submit for ten questions while writing their working on a pencil scratchpad, earning stars. Pastel, playful design with a bunny mascot, switchable between Bahasa Melayu and English.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jom Kira">
 <meta name="theme-color" content="#fff4d6">
@@ -61,6 +61,10 @@ button:focus-visible{outline:4px solid #6aa8ff;outline-offset:3px}
 .ans button{min-height:clamp(84px,13vh,120px);border-radius:28px;background:#fff;font-size:clamp(28px,5vw,46px);box-shadow:0 7px 0 #e8d08a;transition:transform .1s}
 .ans button:active{transform:translateY(4px);box-shadow:0 3px 0 #e8d08a}
 .ans button.ok{background:#bff0cf;box-shadow:0 7px 0 #6fcf97}
+.ans button.sel{background:#fff0b8;box-shadow:0 7px 0 #e9a400;outline:5px solid #ffc23d;outline-offset:-5px}
+.ans .sub{grid-column:1/-1;min-height:76px;background:var(--co);color:#fff;box-shadow:0 7px 0 #d9566a;font-size:clamp(26px,4vw,36px)}
+.ans .sub:disabled{background:#f1e6e8;color:#c9b5b9;box-shadow:0 7px 0 #e4d3d6}
+.ans.lock .sub{visibility:hidden}
 .ans button.no{background:#ffd0d5;box-shadow:0 7px 0 #ff8f9c;animation:sh .4s}
 .ans.lock button{pointer-events:none}
 .ans .sm{font-size:clamp(20px,3.4vw,30px)}
@@ -173,7 +177,7 @@ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[
 const NM=['Ali','Aisyah','Mei Ling','Siva','Adam','Nurul','Farah','Kumar'];
 const T={
  bm:{sub:'Matematik Darjah 1 & 2',g1:'Darjah 1',g2:'Darjah 2',nombor:'Nombor',tambah:'Tambah',tolak:'Tolak',darab:'Darab',bahagi:'Bahagi',wang:'Wang',masa:'Masa',bentuk:'Bentuk',
-  lvl:'Level',tiers:['Mudah','Sederhana','KBAT'],go:'Mula!',pad:'Ruang kira: tulis jalan kira di sini',clr:'Padam',eg:'Contoh',
+  lvl:'Level',tiers:['Mudah','Sederhana','KBAT'],go:'Mula!',pad:'Ruang kira: tulis jalan kira di sini',clr:'Padam',eg:'Contoh',send:'Hantar jawapan',
   tip:'Guna Apple Pencil atau jari untuk kira di ruang kira.',lock:'Dapat 5 betul untuk buka level seterusnya.',parent:'Ibu bapa: buka semua level',parentOn:'Semua level dibuka (tekan untuk kunci semula)',
   count:'Ada berapa epal?',place:'Nombor apakah ini?',after:n=>`Nombor selepas ${n}?`,before:n=>`Nombor sebelum ${n}?`,max:'Mana nombor paling besar?',min:'Mana nombor paling kecil?',tens:n=>`Berapa puluh dalam ${n}?`,hund:n=>`Berapa ratus dalam ${n}?`,
   val:(d,n)=>`Apakah nilai digit ${d} dalam ${n}?`,next:'Apakah nombor seterusnya?',miss:'Apakah nombor yang hilang?',
@@ -244,7 +248,7 @@ const T={
      ['Baca setiap petunjuk. Buang jawapan yang tak padan satu-satu sampai tinggal satu.','6 permukaan segi empat sama → kubus']]
   }},
  en:{sub:'Year 1 & 2 Maths',g1:'Year 1',g2:'Year 2',nombor:'Numbers',tambah:'Add',tolak:'Subtract',darab:'Multiply',bahagi:'Divide',wang:'Money',masa:'Time',bentuk:'Shapes',
-  lvl:'Level',tiers:['Easy','Medium','HOTS'],go:'Start!',pad:'Working space: show your working here',clr:'Clear',eg:'Example',
+  lvl:'Level',tiers:['Easy','Medium','HOTS'],go:'Start!',pad:'Working space: show your working here',clr:'Clear',eg:'Example',send:'Submit answer',
   tip:'Use the Apple Pencil or your finger in the working space.',lock:'Get 5 right to unlock the next level.',parent:'Parents: unlock all levels',parentOn:'All levels unlocked (tap to lock again)',
   count:'How many apples?',place:'What number is this?',after:n=>`What comes after ${n}?`,before:n=>`What comes before ${n}?`,max:'Which number is the biggest?',min:'Which number is the smallest?',tens:n=>`How many tens in ${n}?`,hund:n=>`How many hundreds in ${n}?`,
   val:(d,n)=>`What is the value of the digit ${d} in ${n}?`,next:'What number comes next?',miss:'What is the missing number?',
@@ -549,11 +553,14 @@ function dots(){$('#dots').innerHTML=Array.from({length:10},(_,i)=>`<i class="${
 let last='';
 function next(){if(Q.i>=10)return done();let q,n=0;do{q=makeQ(Q.k,Q.lv);n++}while(q.q+q.a===last&&n<6);last=q.q+q.a;Q.q=q;
  dots();const qt=$('#qt');qt.textContent=q.q;qt.className='qt'+(/=/.test(q.q)&&q.q.length<26?' eq':q.q.length>45?' long':'');$('#vis').innerHTML=q.v;$('#fb').className='fb';clearPad();
- $('#ans').className='ans';$('#ans').innerHTML=q.o.map(o=>`<button class="${q.sm?'sm':''}">${o}</button>`).join('')}
-$('#ans').onclick=e=>{const b=e.target.closest('button');if(!b||$('#ans').classList.contains('lock'))return;
+ $('#ans').className='ans';$('#ans').innerHTML=q.o.map(o=>`<button class="opt ${q.sm?'sm':''}">${o}</button>`).join('')+`<button class="sub" disabled>${t().send}</button>`}
+$('#ans').onclick=e=>{const c=e.target.closest('button');if(!c||$('#ans').classList.contains('lock'))return;
+ const opts=[...$('#ans').querySelectorAll('.opt')];
+ if(c.classList.contains('opt')){opts.forEach(x=>x.classList.toggle('sel',x===c));$('#ans .sub').disabled=false;return}
+ const b=$('#ans .sel');if(!b)return;b.classList.remove('sel');
  const right=b.textContent===String(Q.q.a);$('#ans').classList.add('lock');const fb=$('#fb');
  if(right){b.classList.add('ok');Q.ok++;Q.res[Q.i]=1;fb.textContent=pick(t().ok);fb.className='fb ok show';ding(1)}
- else{b.classList.add('no');Q.res[Q.i]=0;[...$('#ans').children].forEach(x=>{if(x.textContent===String(Q.q.a))x.classList.add('ok')});fb.textContent=t().no(Q.q.a);fb.className='fb show';ding(0)}
+ else{b.classList.add('no');Q.res[Q.i]=0;opts.forEach(x=>{if(x.textContent===String(Q.q.a))x.classList.add('ok')});fb.textContent=t().no(Q.q.a);fb.className='fb show';ding(0)}
  Q.i++;dots();setTimeout(next,right?1300:2600)};
 function done(){const L=t(),s=Q.ok,st=s>=9?3:s>=7?2:s>=5?1:0,key=sk(Q.k,Q.lv);if(st>(ST[key]||0)){ST[key]=st;save()}
  $('#rh').textContent=L.res[st];$('#rp').textContent=L.score(s);
