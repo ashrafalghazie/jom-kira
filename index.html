@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Jom Kira</title>
+<meta name="claude:search" content="Jom Kira is a kid-friendly math practice app for Malaysian Year 1 and Year 2 (Darjah 1 dan 2) students. Children pick a grade and a topic such as numbers, addition, subtraction, multiplication, division, money in ringgit, telling time or shapes, choose one of ten levels from easy drills to higher-order word problems, read a short how-to, then answer ten big multiple-choice questions while writing their working on a pencil scratchpad, earning stars. Pastel, playful design with a bunny mascot, switchable between Bahasa Melayu and English.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jom Kira">
+<meta name="theme-color" content="#fff4d6">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* VOICE: cheerful, gentle teacher; one question at a time, nothing scary when wrong
+   IDEA: a sticker workbook page, each topic a coloured tab, each right answer a gold star
+   PICTURE: the question's own drawing (apples, ten-rods, clock, coins, shapes) big in the card
+   COLOUR and TYPE: butter yellow ground, pastel topic colours, coral accent; system rounded font
+   LAYOUT: home = mascot band + grade/lang pills + topic grid; quiz = picture card, pencil scratchpad, 2x2 huge answers; levels = 10 per topic */
+:root{color-scheme:light;--bg:#fff4d6;--ink:#4a3348;--card:#fff;--co:#ff7a8a;--gold:#ffc23d;--mute:#9b8597}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%}
+body{margin:0;background:var(--bg) radial-gradient(circle at 15% 10%,#fff 0 8%,transparent 9%) ,radial-gradient(circle at 85% 30%,#ffe9a8 0 6%,transparent 7%);background-color:var(--bg);color:var(--ink);font:600 18px/1.4 ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #6aa8ff;outline-offset:3px}
+.scr{display:none;min-height:100vh;min-height:100dvh;padding:20px max(4vw,16px) 28px;max-width:1100px;margin:0 auto;flex-direction:column}
+.scr.on{display:flex}
+/* home */
+.hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.hero svg{width:clamp(110px,18vw,170px);height:auto;flex:none}
+.hero h1{font-size:clamp(40px,7vw,64px);line-height:1;margin:0;color:var(--co);letter-spacing:.5px;text-shadow:3px 3px 0 #fff}
+.hero p{margin:6px 0 0;color:var(--mute);font-size:19px}
+.tot{margin-left:auto;background:#fff;border-radius:999px;padding:8px 18px 8px 10px;display:flex;align-items:center;gap:8px;font-size:22px;box-shadow:0 4px 0 #f3d98f}
+.tot svg{width:34px;height:34px}
+.pills{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 18px}
+.seg{display:flex;background:#fff;border-radius:999px;padding:5px;box-shadow:0 4px 0 #f0dca0}
+.seg button{border-radius:999px;padding:10px 22px;min-height:52px;font-size:20px;background:none;color:var(--mute)}
+.seg button.on{background:var(--co);color:#fff}
+.seg.lang button.on{background:#7cc6a5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px}
+.tile{background:var(--c);border-radius:28px;padding:18px 14px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 7px 0 var(--d);transition:transform .12s}
+.tile:active{transform:translateY(5px);box-shadow:0 2px 0 var(--d)}
+.tile svg{width:86px;height:86px}
+.tile b{font-size:24px}
+.tile small{font-size:16px;opacity:.75;display:flex;gap:2px;align-items:center}
+.tile small svg{width:20px;height:20px}
+.foot{margin-top:auto;padding-top:22px;color:var(--mute);font-size:14px;text-align:center}
+/* quiz */
+.bar{display:flex;align-items:center;gap:12px}
+.back{width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #f0dca0;font-size:28px;flex:none}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.dots i{width:clamp(14px,2.6vw,24px);height:clamp(14px,2.6vw,24px);border-radius:50%;background:#fff;border:3px solid #f0dca0}
+.dots i.ok{background:var(--gold);border-color:#e9a400}.dots i.no{background:#ffc7cd;border-color:#ff9aa6}.dots i.cur{border-color:var(--co);transform:scale(1.2)}
+.qtag{background:var(--c,#fff);border-radius:999px;padding:8px 16px;font-size:18px;flex:none}
+.card{background:var(--card);border-radius:34px;margin:18px 0;padding:20px;box-shadow:0 8px 0 #f0dca0;display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;justify-content:center;position:relative}
+.qt{font-size:clamp(26px,4.4vw,40px);text-align:center;line-height:1.15;text-wrap:balance}
+.qt.eq{font-size:clamp(38px,9vw,100px);white-space:nowrap}
+.big{font-size:clamp(54px,11vw,104px);line-height:1;letter-spacing:2px}
+.vis{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;max-width:100%}
+.vis svg{max-width:100%;height:auto}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ans button{min-height:clamp(84px,13vh,120px);border-radius:28px;background:#fff;font-size:clamp(28px,5vw,46px);box-shadow:0 7px 0 #e8d08a;transition:transform .1s}
+.ans button:active{transform:translateY(4px);box-shadow:0 3px 0 #e8d08a}
+.ans button.ok{background:#bff0cf;box-shadow:0 7px 0 #6fcf97}
+.ans button.no{background:#ffd0d5;box-shadow:0 7px 0 #ff8f9c;animation:sh .4s}
+.ans.lock button{pointer-events:none}
+.ans .sm{font-size:clamp(20px,3.4vw,30px)}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fb{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--co);color:#fff;border-radius:999px;padding:8px 22px;font-size:24px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.fb.ok{background:#4cbb7f}.fb.show{opacity:1;animation:pop .4s}
+@keyframes pop{0%{transform:translate(-50%,10px) scale(.6)}100%{transform:translate(-50%,0) scale(1)}}
+/* result */
+#res{align-items:center;justify-content:center;text-align:center;gap:16px}
+#res h2{font-size:clamp(40px,7vw,60px);margin:0;color:var(--co)}
+.stars{display:flex;gap:10px}.stars svg{width:clamp(80px,15vw,120px);height:auto}
+.stars svg.off{opacity:.25;filter:grayscale(1)}
+.stars svg.pop{animation:pop .5s backwards}
+.rbtn{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.rbtn button{min-height:70px;padding:0 34px;border-radius:999px;font-size:26px;background:var(--co);color:#fff;box-shadow:0 6px 0 #d9566a}
+.rbtn button+button{background:#fff;color:var(--ink);box-shadow:0 6px 0 #e8d08a}
+@media(max-width:600px){.tot{margin-left:0}.ans{gap:12px}.card{padding:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* v2: levels, intro, scratchpad */
+.tile .pg{font-size:16px;opacity:.8}
+.lvhead{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.lvhead h2{margin:0;font-size:clamp(30px,5vw,44px)}
+.tier{margin:18px 0 10px;font-size:20px;color:var(--mute);display:flex;align-items:center;gap:10px}
+.tier::after{content:"";flex:1;height:3px;border-radius:3px;background:#f0dca0}
+.lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px}
+.lv{aspect-ratio:1;border-radius:26px;background:var(--c);box-shadow:0 6px 0 var(--d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:38px}
+.lv small{display:flex}.lv small svg{width:18px;height:18px}
+.lv[disabled]{opacity:.45;cursor:default;filter:grayscale(.6)}
+.lv .lk{font-size:16px}
+.parent{background:none;color:var(--mute);font-size:15px;text-decoration:underline;padding:10px;min-height:44px}
+.qwrap{display:grid;gap:14px;flex:1;margin-top:14px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(240px,1fr) auto;grid-template-areas:"card" "pad" "ans"}
+.qwrap .card{grid-area:card;margin:0;flex:none;min-height:0}
+.qwrap .ans{grid-area:ans}
+.vis svg{max-height:min(30vh,300px);width:auto}
+.vis .big{font-size:clamp(44px,8vw,80px)}
+.qt.long{font-size:clamp(21px,2.9vw,29px);max-width:30em}
+.pad{grid-area:pad;position:relative;border-radius:28px;background:#fff linear-gradient(#e9f1ff 1.5px,transparent 1.5px) 0 0/34px 34px,#fff linear-gradient(90deg,#e9f1ff 1.5px,transparent 1.5px) 0 0/34px 34px;background-color:#fff;box-shadow:0 6px 0 #f0dca0;overflow:hidden;min-height:240px}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.padl{position:absolute;left:16px;bottom:12px;color:#b9c6dc;font-size:16px;pointer-events:none}
+.tools{position:absolute;right:10px;top:10px;display:flex;gap:8px;background:#fffd;border-radius:999px;padding:6px}
+.tools button{width:44px;height:44px;border-radius:50%;background:#f4f4f8;display:grid;place-items:center;font-size:15px}
+.tools button i{width:22px;height:22px;border-radius:50%;background:var(--c)}
+.tools button.on{outline:3px solid var(--co)}
+.tools .clr{width:auto;padding:0 14px;border-radius:999px;background:#ffe3e7;color:#c2475f}
+.help{width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #f0dca0;font-size:26px;flex:none}
+.ov{position:fixed;inset:0;background:#4a334866;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+.ov.on{display:flex}
+.intro{background:#fff;border-radius:34px;padding:26px clamp(20px,4vw,40px);max-width:640px;width:100%;text-align:center;box-shadow:0 10px 0 #f0dca0;animation:zoom .35s}
+@keyframes zoom{0%{transform:scale(.7);opacity:0}100%{transform:none;opacity:1}}
+.intro .bdg{display:inline-block;background:var(--c);border-radius:999px;padding:6px 18px;font-size:18px}
+.intro h3{font-size:clamp(28px,5vw,40px);margin:10px 0 6px;color:var(--co)}
+.intro p{font-size:clamp(19px,2.6vw,23px);margin:0 0 14px;text-align:left}
+.intro .ex{background:#fff6e0;border:3px dashed #f0cf72;border-radius:20px;padding:12px 16px;font-size:clamp(20px,3vw,26px);margin-bottom:12px}
+.intro .tip{font-size:16px;color:var(--mute);text-align:center}
+.intro button{min-height:68px;padding:0 48px;border-radius:999px;font-size:28px;background:var(--co);color:#fff;box-shadow:0 6px 0 #d9566a;margin-top:6px}
+@media (min-width:900px) and (orientation:landscape){.qwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto;grid-template-areas:"card pad" "ans pad"}.vis svg{max-height:34vh}}
+</style>
+</head>
+<body>
+<section class="scr on" id="home">
+  <div class="hero">
+    <svg viewBox="0 0 160 150" aria-hidden="true"><g id="bun"><ellipse cx="58" cy="40" rx="16" ry="38" fill="#fff" stroke="#4a3348" stroke-width="4" transform="rotate(-12 58 40)"/><ellipse cx="58" cy="44" rx="7" ry="24" fill="#ffc2cf" transform="rotate(-12 58 44)"/><ellipse cx="102" cy="40" rx="16" ry="38" fill="#fff" stroke="#4a3348" stroke-width="4" transform="rotate(12 102 40)"/><ellipse cx="102" cy="44" rx="7" ry="24" fill="#ffc2cf" transform="rotate(12 102 44)"/><ellipse cx="80" cy="98" rx="54" ry="46" fill="#fff" stroke="#4a3348" stroke-width="4"/><path d="M98 58l16-12 4 20zM98 58l20 14-22 4z" fill="#ff7a8a" stroke="#4a3348" stroke-width="3" stroke-linejoin="round"/><circle cx="99" cy="62" r="6" fill="#ff7a8a" stroke="#4a3348" stroke-width="3"/><circle cx="62" cy="96" r="6" fill="#4a3348"/><circle cx="98" cy="96" r="6" fill="#4a3348"/><circle cx="64" cy="94" r="2" fill="#fff"/><circle cx="100" cy="94" r="2" fill="#fff"/><ellipse cx="48" cy="110" rx="9" ry="6" fill="#ffc2cf"/><ellipse cx="112" cy="110" rx="9" ry="6" fill="#ffc2cf"/><path d="M74 108q6 6 12 0" fill="none" stroke="#4a3348" stroke-width="4" stroke-linecap="round"/></g></svg>
+    <div><h1>Jom Kira!</h1><p id="sub"></p></div>
+    <div class="tot"><svg viewBox="0 0 40 40"><use href="#st"/></svg><span id="tot">0</span></div>
+  </div>
+  <div class="pills">
+    <div class="seg" id="gr"><button data-g="1" class="on"></button><button data-g="2"></button></div>
+    <div class="seg lang" id="lg"><button data-l="bm" class="on">BM</button><button data-l="en">English</button></div>
+  </div>
+  <div class="grid" id="topics"></div>
+  <p class="foot"><span id="foot"></span><br><button class="parent" id="par"></button></p>
+</section>
+
+
+<section class="scr" id="levels">
+  <div class="lvhead"><button class="back" id="lback" aria-label="Menu">‹</button><h2 id="lt"></h2></div>
+  <div id="lvlist"></div>
+  <p class="foot" id="lfoot"></p>
+</section>
+
+<section class="scr" id="quiz">
+  <div class="bar"><button class="back" id="qback" aria-label="Menu">‹</button><div class="dots" id="dots"></div><span class="qtag" id="qtag"></span><button class="help" id="qhelp" aria-label="?">?</button></div>
+  <div class="qwrap">
+    <div class="card"><div class="fb" id="fb"></div><div class="qt" id="qt"></div><div class="vis" id="vis"></div></div>
+    <div class="pad" id="pad"><canvas id="cv"></canvas><span class="padl" id="padl"></span>
+      <div class="tools" id="tools"><button data-c="#4a3348" class="on" aria-label="hitam"><i style="--c:#4a3348"></i></button><button data-c="#ff5a6e" aria-label="merah"><i style="--c:#ff5a6e"></i></button><button data-c="#3a78c4" aria-label="biru"><i style="--c:#3a78c4"></i></button><button data-e="1" aria-label="eraser"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 15l9-9 6 6-7 7H7z" fill="#ffc7cd" stroke="#c2475f" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="clr" id="clr"></button></div>
+    </div>
+    <div class="ans" id="ans"></div>
+  </div>
+</section>
+
+<section class="scr" id="res">
+  <svg viewBox="0 0 160 150" width="150" aria-hidden="true"><use href="#bun"/></svg>
+  <h2 id="rh"></h2>
+  <div class="stars" id="rs"></div>
+  <p class="qt" id="rp"></p>
+  <div class="rbtn"><button id="again"></button><button id="menu"></button></div>
+</section>
+
+<div class="ov" id="ov"><div class="intro"><span class="bdg" id="ib"></span><h3 id="ih"></h3><p id="ip"></p><div class="ex" id="ie"></div><p class="tip" id="it"></p><button id="igo"></button></div></div>
+
+<svg width="0" height="0" style="position:absolute"><defs><path id="st" d="M20 3l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#ffc23d" stroke="#e9a400" stroke-width="2" stroke-linejoin="round"/></defs></svg>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const NM=['Ali','Aisyah','Mei Ling','Siva','Adam','Nurul','Farah','Kumar'];
+const T={
+ bm:{sub:'Matematik Darjah 1 & 2',g1:'Darjah 1',g2:'Darjah 2',nombor:'Nombor',tambah:'Tambah',tolak:'Tolak',darab:'Darab',bahagi:'Bahagi',wang:'Wang',masa:'Masa',bentuk:'Bentuk',
+  lvl:'Level',tiers:['Mudah','Sederhana','KBAT'],go:'Mula!',pad:'Ruang kira: tulis jalan kira di sini',clr:'Padam',eg:'Contoh',
+  tip:'Guna Apple Pencil atau jari untuk kira di ruang kira.',lock:'Dapat 5 betul untuk buka level seterusnya.',parent:'Ibu bapa: buka semua level',parentOn:'Semua level dibuka (tekan untuk kunci semula)',
+  count:'Ada berapa epal?',place:'Nombor apakah ini?',after:n=>`Nombor selepas ${n}?`,before:n=>`Nombor sebelum ${n}?`,max:'Mana nombor paling besar?',min:'Mana nombor paling kecil?',tens:n=>`Berapa puluh dalam ${n}?`,hund:n=>`Berapa ratus dalam ${n}?`,
+  val:(d,n)=>`Apakah nilai digit ${d} dalam ${n}?`,next:'Apakah nombor seterusnya?',miss:'Apakah nombor yang hilang?',
+  rid2:(t,k)=>`Saya nombor dua digit. Digit puluh saya ${t}. Digit sa saya ${k} lebih daripada digit puluh. Siapakah saya?`,
+  rid3:(h,d,o)=>`Saya nombor tiga digit. Digit ratus saya ${h}. Digit puluh saya ${d} kurang daripada digit ratus. Digit sa saya ${o}. Siapakah saya?`,
+  bigD:(ds,n)=>`Guna digit ${ds}. Apakah nombor ${n} digit yang paling besar?`,smallD:(ds,n)=>`Guna digit ${ds}. Apakah nombor ${n} digit yang paling kecil?`,round:n=>`Bundarkan ${n} kepada puluh yang terdekat.`,
+  add3:(n,it,a,b,c)=>`${n} ada ${a} ${it}. ${n} dapat ${b} lagi, kemudian ${c} lagi. Berapa ${it} ${n} sekarang?`,
+  sumMiss:(n,m,it,s,a)=>`${n} dan ${m} ada ${s} ${it} semuanya. ${n} ada ${a}. Berapa ${it} ${m}?`,
+  more:(n,m,it,a,b)=>`${n} ada ${a} ${it}. ${m} ada ${b} lebih daripada ${n}. Berapa ${it} mereka berdua?`,
+  birds:(a,b,c)=>`Ada ${a} ekor burung di atas pokok. ${b} ekor terbang. Kemudian ${c} ekor lagi datang. Berapa ekor burung sekarang?`,
+  give2:(n,it,a,b,c)=>`${n} ada ${a} ${it}. ${n} beri ${b} kepada adik dan ${c} kepada kawan. Berapa ${it} tinggal?`,
+  rev:(n,it,b,c)=>`${n} beri ${b} ${it} kepada kawan. Sekarang ${n} tinggal ${c}. Berapa ${it} ${n} pada mulanya?`,
+  diff:(a,b)=>`Berapakah beza antara ${a} dengan ${b}?`,
+  groups:(g,n)=>`${g} kumpulan, setiap satu ada ${n}. Semua ada berapa?`,share:(t,g)=>`${t} biji guli dibahagi sama rata kepada ${g} orang. Seorang dapat berapa?`,
+  boxes:(t,n)=>`Satu kotak ada ${t} biji kek. Ibu beli ${n} kotak. Berapa biji kek semuanya?`,
+  bags:(n,t,z)=>`Ada ${n} beg. Setiap beg ada ${t} biji epal. Adam makan ${z} biji. Berapa biji epal tinggal?`,
+  wheels:n=>`Sebuah kereta ada 4 roda. Berapa roda ada pada ${n} buah kereta?`,
+  shareBox:(p,t)=>`${p} biji kek dimasukkan sama banyak ke dalam ${t} kotak. Berapa biji kek dalam setiap kotak?`,
+  grpOf:(p,t)=>`${p} orang murid dibahagi kepada beberapa kumpulan. Setiap kumpulan ada ${t} orang. Berapa kumpulan semuanya?`,
+  share2:(n,a,b,t)=>`${n} ada ${a} biji guli. Ibu beri ${b} biji lagi. Semua guli itu dibahagi sama rata kepada ${t} orang. Seorang dapat berapa?`,
+  relate:(a,b,p)=>`Jika ${a} × ${b} = ${p}, maka ${p} ÷ ${a} = ?`,
+  money:'Berapa jumlah wang ini?',buy2:(n,h,k,p)=>`${n} ada RM${h}. ${n} beli ${k} buah buku. Harga setiap buku RM${p}. Berapa baki wang ${n}?`,
+  notes:(a,b)=>`Aisyah ada ${a} keping duit RM5 dan ${b} keping duit RM1. Berapa jumlah wang Aisyah?`,
+  price2:(i1,x,i2,y)=>`Harga ${i1} ${x}. Harga ${i2} ${y}. Berapa jumlah harga kedua-duanya?`,
+  change:(n,h,i,x)=>`${n} ada ${h}. ${n} beli ${i} berharga ${x}. Berapa baki wang ${n}?`,
+  save:(w,n)=>`Adam simpan RM${w} setiap minggu. Berapa wang Adam selepas ${n} minggu?`,
+  moreM:(a,b)=>`Ali ada ${a}. Abu ada ${b} lebih daripada Ali. Berapa jumlah wang mereka berdua?`,
+  items:['pensel','pemadam','pembaris','roti','air kotak','buku'],
+  clock:'Pukul berapa?',dayA:d=>`Hari selepas ${d}?`,dayB:d=>`Hari sebelum ${d}?`,monA:m=>`Bulan selepas ${m}?`,monB:m=>`Bulan sebelum ${m}?`,week:'Seminggu ada berapa hari?',hourMin:'1 jam = berapa minit?',
+  dayL:(d,n)=>`Hari ini hari ${d}. ${n} hari lagi hari apa?`,yest:d=>`Semalam hari ${d}. Esok hari apa?`,
+  hrsL:(t,n)=>`Kelas mula pukul ${t}. Kelas habis ${n} jam kemudian. Pukul berapa kelas habis?`,
+  dur:(a,b)=>`Rancangan TV mula pukul ${a} dan tamat pukul ${b}. Berapa minit rancangan itu?`,
+  endT:(a,m)=>`Ali mula bermain pukul ${a}. Ali bermain selama ${m} minit. Pukul berapa Ali berhenti?`,
+  weeks:n=>`Berapa hari ada dalam ${n} minggu?`,minW:'minit',
+  shape:'Bentuk apakah ini?',sides:'Berapa sisi bentuk ini?',corners:'Berapa bucu bentuk ini?',faces:'Berapa permukaan rata bentuk ini?',noC:'Bentuk mana tiada bucu?',
+  rC:'Saya ada 6 permukaan rata. Semuanya segi empat sama. Siapakah saya?',rS:'Saya tiada bucu dan tiada permukaan rata. Saya boleh bergolek ke semua arah. Siapakah saya?',
+  rK:'Saya ada 1 permukaan rata berbentuk bulatan dan 1 bucu yang tajam. Siapakah saya?',rY:'Saya ada 2 permukaan rata berbentuk bulatan. Saya boleh bergolek. Siapakah saya?',
+  rP:'Saya ada 5 permukaan rata. 4 daripadanya segi tiga. Siapakah saya?',totS:(a,b)=>`Ali lukis ${a} segi tiga dan ${b} segi empat sama. Berapa sisi semuanya?`,patt:'Bentuk apakah seterusnya?',
+  ok:['Betul!','Hebat!','Pandai!','Bagus!','Syabas!'],no:a=>`Jawapan: ${a}`,res:['Cuba lagi ya!','Bagus!','Hebat!','Cemerlang!'],score:s=>`Kamu betul ${s} daripada 10`,again:'Main lagi',menu:'Level',nextL:'Level seterusnya',
+  foot:'Tak perlu internet. Tiada iklan.',days:['Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu','Ahad'],
+  mons:['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],
+  it:['guli','gula-gula','setem','kad','pelekat'],
+  sh:{bulatan:'Bulatan',segiempat:'Segi empat sama',tepat:'Segi empat tepat',segitiga:'Segi tiga',kubus:'Kubus',kuboid:'Kuboid',sfera:'Sfera',silinder:'Silinder',kon:'Kon',piramid:'Piramid'},
+  I:{
+   nombor:[['Kira satu-satu dengan jari. Nombor selepas: tambah 1. Nombor sebelum: tolak 1.','15 → selepas 16, sebelum 14'],
+     ['Rod biru = 10 (puluh). Kiub kuning = 1 (sa). Petak merah = 100 (ratus). Kira petak dulu, kemudian rod, kemudian kiub. Kira lompat: 2, 4, 6… atau 5, 10, 15…','4 rod + 7 kiub = 47'],
+     ['Baca soalan perlahan-lahan. Tulis digit ikut tempat di ruang kira: ratus, puluh, sa. Untuk nombor paling besar, letak digit paling besar di depan.','Digit 3, 8, 1 → paling besar 831']],
+   tambah:[['Tambah = kumpul semua. Mula dari nombor yang besar, kemudian kira ke depan.','7 + 3 → 7… 8, 9, 10 → 10'],
+     ['Tulis bersusun. Tambah sa dulu. Kalau jawapan lebih 9, tulis sa dan bawa 1 ke puluh.','38 + 25 → 8+5 = 13, tulis 3 bawa 1 → 63'],
+     ['Cari kata kunci: lagi, semua, jumlah = tambah. Ada soalan 2 langkah. Tulis setiap langkah di ruang kira.','Ali 12, Abu 5 lebih → Abu 17 → 12 + 17 = 29']],
+   tolak:[['Tolak = ambil keluar. Kira berapa yang tinggal. Boleh juga kira ke belakang.','9 − 3 → 9… 8, 7, 6 → 6'],
+     ['Tulis bersusun. Tolak sa dulu. Kalau sa atas lebih kecil, pinjam 10 daripada puluh.','52 − 17 → 12 − 7 = 5, 4 − 1 = 3 → 35'],
+     ['Kata kunci: tinggal, beza, terbang, beri = tolak. Ada soalan yang perlu tolak DAN tambah. Buat satu langkah satu masa.','20 burung, 6 terbang, 3 datang → 20 − 6 + 3 = 17']],
+   darab:[['Darab = tambah berulang. 3 × 2 maksudnya 3 kumpulan, setiap kumpulan ada 2.','3 × 2 = 2 + 2 + 2 = 6'],
+     ['Ingat sifir. Kalau lupa, kira lompat. Sifir 4: 4, 8, 12, 16, 20…','? × 4 = 20 → 4, 8, 12, 16, 20 → 5'],
+     ['Perkataan "setiap" selalunya maksudnya darab. Darab dulu, kemudian tambah atau tolak kalau perlu.','3 beg × 5 epal = 15, makan 2 → 13']],
+   bahagi:[['Bahagi = kongsi sama rata. Agih satu-satu sampai habis, kemudian kira satu bahagian.','10 ÷ 2 = 5'],
+     ['Bahagi ialah songsang darab. Cari nombor itu dalam sifir.','20 ÷ 4 → 4 × 5 = 20 → 5'],
+     ['Sama rata, setiap kotak, berapa kumpulan = bahagi. Kalau ada 2 langkah, tambah dulu, kemudian bahagi.','8 + 4 = 12 guli, 12 ÷ 3 = 4']],
+   wang:[['Tengok nombor pada syiling dan wang kertas. Tambah semuanya. 100 sen = RM1.','20 sen + 20 sen + 10 sen = 50 sen'],
+     ['Jumlah harga: tambah. Baki: wang yang ada tolak harga barang.','RM10 − RM3 = RM7'],
+     ['Cari harga semua barang dulu (darab atau tambah). Kemudian kira baki atau jumlah.','2 buku × RM3 = RM6, RM10 − RM6 = RM4']],
+   masa:[['Jarum pendek = jam. Jarum panjang = minit. Jarum panjang di 12 = tepat pukul. Di 6 = setengah jam (30 minit).','Pendek di 3, panjang di 12 → 3:00'],
+     ['Untuk jarum panjang, setiap nombor = 5 minit. Kira 5, 10, 15, 20… Ingat urutan hari dan bulan.','Panjang di 4 → 20 minit'],
+     ['1 jam = 60 minit. 1 minggu = 7 hari. Kira ke depan satu langkah satu masa.','Isnin + 3 hari → Selasa, Rabu, Khamis']],
+   bentuk:[['Bentuk 2D rata macam kertas: bulatan, segi tiga, segi empat. Bentuk 3D boleh dipegang: kubus, sfera, kon.','Bola = sfera, dadu = kubus'],
+     ['Sisi = garis lurus. Bucu = tempat dua sisi bertemu. Permukaan rata = bahagian rata pada bentuk 3D.','Segi tiga: 3 sisi, 3 bucu'],
+     ['Baca setiap petunjuk. Buang jawapan yang tak padan satu-satu sampai tinggal satu.','6 permukaan segi empat sama → kubus']]
+  }},
+ en:{sub:'Year 1 & 2 Maths',g1:'Year 1',g2:'Year 2',nombor:'Numbers',tambah:'Add',tolak:'Subtract',darab:'Multiply',bahagi:'Divide',wang:'Money',masa:'Time',bentuk:'Shapes',
+  lvl:'Level',tiers:['Easy','Medium','HOTS'],go:'Start!',pad:'Working space: show your working here',clr:'Clear',eg:'Example',
+  tip:'Use the Apple Pencil or your finger in the working space.',lock:'Get 5 right to unlock the next level.',parent:'Parents: unlock all levels',parentOn:'All levels unlocked (tap to lock again)',
+  count:'How many apples?',place:'What number is this?',after:n=>`What comes after ${n}?`,before:n=>`What comes before ${n}?`,max:'Which number is the biggest?',min:'Which number is the smallest?',tens:n=>`How many tens in ${n}?`,hund:n=>`How many hundreds in ${n}?`,
+  val:(d,n)=>`What is the value of the digit ${d} in ${n}?`,next:'What number comes next?',miss:'What is the missing number?',
+  rid2:(t,k)=>`I am a 2-digit number. My tens digit is ${t}. My ones digit is ${k} more than my tens digit. Who am I?`,
+  rid3:(h,d,o)=>`I am a 3-digit number. My hundreds digit is ${h}. My tens digit is ${d} less than my hundreds digit. My ones digit is ${o}. Who am I?`,
+  bigD:(ds,n)=>`Use the digits ${ds}. What is the biggest ${n}-digit number?`,smallD:(ds,n)=>`Use the digits ${ds}. What is the smallest ${n}-digit number?`,round:n=>`Round ${n} to the nearest ten.`,
+  add3:(n,it,a,b,c)=>`${n} has ${a} ${it}. ${n} gets ${b} more, then ${c} more. How many ${it} does ${n} have now?`,
+  sumMiss:(n,m,it,s,a)=>`${n} and ${m} have ${s} ${it} altogether. ${n} has ${a}. How many ${it} does ${m} have?`,
+  more:(n,m,it,a,b)=>`${n} has ${a} ${it}. ${m} has ${b} more than ${n}. How many ${it} do they have together?`,
+  birds:(a,b,c)=>`There are ${a} birds in a tree. ${b} fly away. Then ${c} more come. How many birds are there now?`,
+  give2:(n,it,a,b,c)=>`${n} has ${a} ${it}. ${n} gives ${b} to a little brother and ${c} to a friend. How many ${it} are left?`,
+  rev:(n,it,b,c)=>`${n} gives ${b} ${it} to a friend. Now ${n} has ${c} left. How many ${it} did ${n} have at first?`,
+  diff:(a,b)=>`What is the difference between ${a} and ${b}?`,
+  groups:(g,n)=>`${g} groups of ${n}. How many altogether?`,share:(t,g)=>`${t} marbles are shared equally by ${g} children. How many does each child get?`,
+  boxes:(t,n)=>`One box has ${t} cakes. Mum buys ${n} boxes. How many cakes altogether?`,
+  bags:(n,t,z)=>`There are ${n} bags with ${t} apples in each bag. Adam eats ${z} apples. How many apples are left?`,
+  wheels:n=>`A car has 4 wheels. How many wheels do ${n} cars have?`,
+  shareBox:(p,t)=>`${p} cakes are put equally into ${t} boxes. How many cakes are in each box?`,
+  grpOf:(p,t)=>`${p} pupils are put into groups of ${t}. How many groups are there?`,
+  share2:(n,a,b,t)=>`${n} has ${a} marbles. Mum gives ${b} more. All the marbles are shared equally by ${t} children. How many does each child get?`,
+  relate:(a,b,p)=>`If ${a} × ${b} = ${p}, then ${p} ÷ ${a} = ?`,
+  money:'How much money is this?',buy2:(n,h,k,p)=>`${n} has RM${h} and buys ${k} books. Each book costs RM${p}. How much money is left?`,
+  notes:(a,b)=>`Aisyah has ${a} RM5 notes and ${b} RM1 notes. How much money does Aisyah have?`,
+  price2:(i1,x,i2,y)=>`A ${i1} costs ${x}. A ${i2} costs ${y}. What is the total price?`,
+  change:(n,h,i,x)=>`${n} has ${h} and buys a ${i} for ${x}. How much money is left?`,
+  save:(w,n)=>`Adam saves RM${w} every week. How much money does Adam have after ${n} weeks?`,
+  moreM:(a,b)=>`Ali has ${a}. Abu has ${b} more than Ali. How much money do they have together?`,
+  items:['pencil','eraser','ruler','bun','juice box','book'],
+  clock:'What time is it?',dayA:d=>`Which day comes after ${d}?`,dayB:d=>`Which day comes before ${d}?`,monA:m=>`Which month comes after ${m}?`,monB:m=>`Which month comes before ${m}?`,week:'How many days are in a week?',hourMin:'1 hour = how many minutes?',
+  dayL:(d,n)=>`Today is ${d}. What day will it be in ${n} days?`,yest:d=>`Yesterday was ${d}. What day is tomorrow?`,
+  hrsL:(t,n)=>`School starts at ${t}. It ends ${n} hours later. What time does it end?`,
+  dur:(a,b)=>`A TV show starts at ${a} and ends at ${b}. How many minutes long is it?`,
+  endT:(a,m)=>`Ali starts playing at ${a}. Ali plays for ${m} minutes. What time does Ali stop?`,
+  weeks:n=>`How many days are there in ${n} weeks?`,minW:'minutes',
+  shape:'What shape is this?',sides:'How many sides does it have?',corners:'How many corners does it have?',faces:'How many flat faces does it have?',noC:'Which shape has no corners?',
+  rC:'I have 6 flat faces. They are all squares. Who am I?',rS:'I have no corners and no flat faces. I can roll in every direction. Who am I?',
+  rK:'I have 1 flat circle face and 1 pointy corner. Who am I?',rY:'I have 2 flat circle faces. I can roll. Who am I?',
+  rP:'I have 5 flat faces. 4 of them are triangles. Who am I?',totS:(a,b)=>`Ali draws ${a} triangles and ${b} squares. How many sides altogether?`,patt:'Which shape comes next?',
+  ok:['Correct!','Great!','Clever!','Well done!','Super!'],no:a=>`Answer: ${a}`,res:['Try again!','Good!','Great!','Excellent!'],score:s=>`You got ${s} out of 10`,again:'Play again',menu:'Levels',nextL:'Next level',
+  foot:'Works offline. No ads.',days:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+  mons:['January','February','March','April','May','June','July','August','September','October','November','December'],
+  it:['marbles','sweets','stamps','cards','stickers'],
+  sh:{bulatan:'Circle',segiempat:'Square',tepat:'Rectangle',segitiga:'Triangle',kubus:'Cube',kuboid:'Cuboid',sfera:'Sphere',silinder:'Cylinder',kon:'Cone',piramid:'Pyramid'},
+  I:{
+   nombor:[['Count one by one with your fingers. After means add 1. Before means take away 1.','15 → after 16, before 14'],
+     ['Blue rod = 10 (tens). Yellow cube = 1 (ones). Red square = 100 (hundreds). Count squares first, then rods, then cubes. Skip count: 2, 4, 6… or 5, 10, 15…','4 rods + 7 cubes = 47'],
+     ['Read slowly. Write each digit in its place in the working space: hundreds, tens, ones. For the biggest number, put the biggest digit first.','Digits 3, 8, 1 → biggest 831']],
+   tambah:[['Adding means putting together. Start from the bigger number and count on.','7 + 3 → 7… 8, 9, 10 → 10'],
+     ['Write it in columns. Add the ones first. If the answer is more than 9, write the ones and carry 1 to the tens.','38 + 25 → 8+5 = 13, write 3 carry 1 → 63'],
+     ['Look for key words: more, altogether, total = add. Some questions have 2 steps. Write each step in the working space.','Ali 12, Abu 5 more → Abu 17 → 12 + 17 = 29']],
+   tolak:[['Subtracting means taking away. Count what is left, or count back.','9 − 3 → 9… 8, 7, 6 → 6'],
+     ['Write it in columns. Subtract the ones first. If the top ones digit is smaller, borrow 10 from the tens.','52 − 17 → 12 − 7 = 5, 4 − 1 = 3 → 35'],
+     ['Key words: left, difference, fly away, give = subtract. Some questions need subtract AND add. Do one step at a time.','20 birds, 6 fly, 3 come → 20 − 6 + 3 = 17']],
+   darab:[['Multiplying is repeated adding. 3 × 2 means 3 groups of 2.','3 × 2 = 2 + 2 + 2 = 6'],
+     ['Remember your times tables. If you forget, skip count. 4 times: 4, 8, 12, 16, 20…','? × 4 = 20 → 4, 8, 12, 16, 20 → 5'],
+     ['The word "each" or "every" often means multiply. Multiply first, then add or subtract if needed.','3 bags × 5 apples = 15, eat 2 → 13']],
+   bahagi:[['Dividing means sharing equally. Hand out one by one until none are left, then count one share.','10 ÷ 2 = 5'],
+     ['Dividing is the opposite of multiplying. Find the number in the times table.','20 ÷ 4 → 4 × 5 = 20 → 5'],
+     ['Equally, in each box, how many groups = divide. If there are 2 steps, add first, then divide.','8 + 4 = 12 marbles, 12 ÷ 3 = 4']],
+   wang:[['Look at the numbers on the coins and notes. Add them all. 100 sen = RM1.','20 sen + 20 sen + 10 sen = 50 sen'],
+     ['Total price: add. Change: money you have minus the price.','RM10 − RM3 = RM7'],
+     ['Find the price of all the items first (multiply or add). Then work out the change or the total.','2 books × RM3 = RM6, RM10 − RM6 = RM4']],
+   masa:[['Short hand = hour. Long hand = minutes. Long hand on 12 = o\'clock. On 6 = half past (30 minutes).','Short on 3, long on 12 → 3:00'],
+     ['For the long hand, each number = 5 minutes. Count 5, 10, 15, 20… Remember the order of days and months.','Long hand on 4 → 20 minutes'],
+     ['1 hour = 60 minutes. 1 week = 7 days. Count forward one step at a time.','Monday + 3 days → Tue, Wed, Thursday']],
+   bentuk:[['2D shapes are flat like paper: circle, triangle, square. 3D shapes can be held: cube, sphere, cone.','A ball is a sphere, a dice is a cube'],
+     ['Side = straight line. Corner = where two sides meet. Flat face = flat part of a 3D shape.','Triangle: 3 sides, 3 corners'],
+     ['Read every clue. Cross out the answers that do not fit until one is left.','6 square faces → cube']]
+  }}
+};
+const TOP={1:['nombor','tambah','tolak','wang','masa','bentuk'],2:['nombor','tambah','tolak','darab','bahagi','wang','masa','bentuk']};
+const COL={nombor:['#ffd3dc','#f3a3b3'],tambah:['#c9ecd9','#8fd0ad'],tolak:['#cfe3ff','#93bdf0'],darab:['#e6d6ff','#bea2ef'],bahagi:['#ffe0c4','#f2b483'],wang:['#d8f2c4','#a9d98a'],masa:['#fff0a8','#e8cf55'],bentuk:['#ffd6f2','#ee9fd4']};
+const ICO={
+ nombor:'<text x="50" y="66" text-anchor="middle" font-size="44" font-weight="800" fill="#c2475f">123</text>',
+ tambah:'<circle cx="50" cy="50" r="38" fill="#fff"/><path d="M50 28v44M28 50h44" stroke="#3f9e6c" stroke-width="12" stroke-linecap="round"/>',
+ tolak:'<circle cx="50" cy="50" r="38" fill="#fff"/><path d="M28 50h44" stroke="#3a78c4" stroke-width="12" stroke-linecap="round"/>',
+ darab:'<circle cx="50" cy="50" r="38" fill="#fff"/><path d="M34 34l32 32M66 34l-32 32" stroke="#7a52c7" stroke-width="12" stroke-linecap="round"/>',
+ bahagi:'<circle cx="50" cy="50" r="38" fill="#fff"/><path d="M30 50h40" stroke="#d27a2c" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="33" r="7" fill="#d27a2c"/><circle cx="50" cy="67" r="7" fill="#d27a2c"/>',
+ wang:'<circle cx="40" cy="58" r="26" fill="#e6e6ea" stroke="#9a9aa6" stroke-width="4"/><text x="40" y="66" text-anchor="middle" font-size="20" font-weight="800" fill="#666">50</text><rect x="48" y="16" width="44" height="28" rx="5" fill="#7cc6a5" stroke="#3f8c69" stroke-width="3"/><text x="70" y="36" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">RM5</text>',
+ masa:'<circle cx="50" cy="50" r="38" fill="#fff" stroke="#c99a00" stroke-width="6"/><path d="M50 50V26M50 50l16 10" stroke="#4a3348" stroke-width="6" stroke-linecap="round"/>',
+ bentuk:'<circle cx="30" cy="34" r="18" fill="#ff7a8a"/><rect x="56" y="16" width="32" height="32" rx="4" fill="#6aa8ff"/><path d="M50 56l22 32H28z" fill="#ffc23d"/>'
+};
+let S={g:1,l:'bm',all:0};try{Object.assign(S,JSON.parse(localStorage.getItem('jk-set')||'{}'))}catch(e){}
+let ST={};try{ST=JSON.parse(localStorage.getItem('jk-lv')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('jk-set',JSON.stringify(S));localStorage.setItem('jk-lv',JSON.stringify(ST))}catch(e){}};
+const t=()=>T[S.l];
+const sk=(k,lv)=>`${S.g}-${k}-${lv}`;
+const stars=(k,lv)=>ST[sk(k,lv)]||0;
+const open=(k,lv)=>S.all||lv===1||stars(k,lv-1)>0;
+const starRow=(n,sz)=>[1,2,3].map(i=>`<svg viewBox="0 0 40 40" style="opacity:${i<=n?1:.25}"><use href="#st"/></svg>`).join('');
+const tierOf=lv=>lv<=3?0:lv>=9?2:1;
+
+function home(){
+ const L=t();
+ document.documentElement.lang=S.l==='bm'?'ms':'en';
+ $('#sub').textContent=L.sub;$('#foot').textContent=L.foot;$('#par').textContent=S.all?L.parentOn:L.parent;
+ $('#gr').children[0].textContent=L.g1;$('#gr').children[1].textContent=L.g2;
+ [...$('#gr').children].forEach(b=>b.classList.toggle('on',+b.dataset.g===S.g));
+ [...$('#lg').children].forEach(b=>b.classList.toggle('on',b.dataset.l===S.l));
+ $('#topics').innerHTML=TOP[S.g].map(k=>{let s=0,done=0;for(let i=1;i<=10;i++){s+=stars(k,i);if(stars(k,i))done=i}
+  return `<button class="tile" data-k="${k}" style="--c:${COL[k][0]};--d:${COL[k][1]}"><svg viewBox="0 0 100 100">${ICO[k]}</svg><b>${L[k]}</b><small><svg viewBox="0 0 40 40"><use href="#st"/></svg>&nbsp;${s}/30</small><span class="pg">${L.lvl} ${Math.min(done+1,10)}</span></button>`}).join('');
+ $('#tot').textContent=Object.entries(ST).filter(([k])=>k.startsWith(S.g+'-')).reduce((a,[,b])=>a+b,0);
+}
+$('#gr').onclick=e=>{const b=e.target.closest('button');if(b){S.g=+b.dataset.g;save();home()}};
+$('#lg').onclick=e=>{const b=e.target.closest('button');if(b){S.l=b.dataset.l;save();home()}};
+$('#par').onclick=()=>{S.all=S.all?0:1;save();home()};
+$('#topics').onclick=e=>{const b=e.target.closest('.tile');if(b)levels(b.dataset.k)};
+
+let K='';
+function levels(k){K=k;const L=t();$('#lt').textContent=L[k];$('#lfoot').textContent=L.lock;
+ let h='';[[1,3],[4,8],[9,10]].forEach(([a,b],ti)=>{h+=`<div class="tier">${L.tiers[ti]}</div><div class="lvs">`;
+  for(let lv=a;lv<=b;lv++){const o=open(k,lv);h+=`<button class="lv" data-lv="${lv}" style="--c:${COL[k][0]};--d:${COL[k][1]}" ${o?'':'disabled'}>${lv}${o?`<small>${starRow(stars(k,lv))}</small>`:'<svg class="lk" width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#9b8597"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#9b8597" stroke-width="2.5"/></svg>'}</button>`}
+  h+='</div>'});
+ $('#lvlist').innerHTML=h;show('levels')}
+$('#lvlist').onclick=e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)start(K,+b.dataset.lv)};
+$('#lback').onclick=()=>{home();show('home')};
+
+/* ---------- pictures ---------- */
+const apple=(x,y)=>`<g transform="translate(${x} ${y})"><circle cx="20" cy="24" r="17" fill="#ff6b6b"/><circle cx="14" cy="18" r="5" fill="#fff" opacity=".5"/><path d="M20 8q2-7 8-7" stroke="#7a4b2a" stroke-width="3" fill="none"/><ellipse cx="27" cy="6" rx="6" ry="3" fill="#6cc070"/></g>`;
+function apples(n){const rows=Math.ceil(n/10);let s='',w=0;for(let i=0;i<n;i++){const blk=Math.floor(i/5)%2,row=Math.floor(i/10),c=i%5;const x=blk*230+c*44;s+=apple(x,row*50);w=Math.max(w,x+44)}return `<svg viewBox="0 0 ${w} ${rows*50}" width="${Math.min(800,w*1.6)}">${s}</svg>`}
+function blocks(n){const h=Math.floor(n/100),te=Math.floor(n%100/10),o=n%10;let s='',x=0;
+ for(let i=0;i<h;i++){s+=`<g transform="translate(${x} 0)">`;for(let r=0;r<10;r++)for(let c=0;c<10;c++)s+=`<rect x="${c*10}" y="${r*10}" width="10" height="10" fill="#ff9fb0" stroke="#c2475f" stroke-width="1"/>`;s+='</g>';x+=110}
+ for(let i=0;i<te;i++){for(let r=0;r<10;r++)s+=`<rect x="${x}" y="${r*10}" width="14" height="10" fill="#7fc3ff" stroke="#3a78c4" stroke-width="1"/>`;x+=20}
+ x+=8;for(let i=0;i<o;i++)s+=`<rect x="${x+(i%2)*18}" y="${86-Math.floor(i/2)*16}" width="14" height="14" fill="#ffd166" stroke="#c99a00" stroke-width="1.5"/>`;if(o)x+=36;
+ return `<svg viewBox="-2 -2 ${x+4} 104" width="${Math.min(900,(x+4)*3)}">${s}</svg>`}
+function groups(g,n){let s='';const W=Math.min(5,n);for(let k=0;k<g;k++){let d='';for(let i=0;i<n;i++)d+=`<circle cx="${18+(i%W)*22}" cy="${18+Math.floor(i/W)*22}" r="8" fill="${['#ff7a8a','#7cc6a5','#6aa8ff','#ffc23d','#b48cf0'][k%5]}"/>`;s+=`<svg viewBox="0 0 ${W*22+14} ${Math.ceil(n/W)*22+14}" width="${(W*22+14)*(g>4?1.5:2)}"><rect x="2" y="2" width="${W*22+10}" height="${Math.ceil(n/W)*22+10}" rx="14" fill="#fff6e0" stroke="#e8d08a" stroke-width="3"/>${d}</svg>`}return s}
+function clock(h,m){let s=`<circle cx="100" cy="100" r="92" fill="#fff" stroke="#e8b800" stroke-width="10"/>`;
+ for(let i=1;i<=12;i++){const a=i*Math.PI/6;s+=`<text x="${100+70*Math.sin(a)}" y="${100-70*Math.cos(a)+9}" text-anchor="middle" font-size="24" font-weight="800" fill="#4a3348">${i}</text>`}
+ for(let i=0;i<60;i++){if(i%5){const a=i*Math.PI/30;s+=`<circle cx="${100+84*Math.sin(a)}" cy="${100-84*Math.cos(a)}" r="1.6" fill="#bbb"/>`}}
+ s+=`<path d="M100 100V52" stroke="#4a3348" stroke-width="9" stroke-linecap="round" transform="rotate(${((h%12)+m/60)*30} 100 100)"/><path d="M100 100V26" stroke="#ff7a8a" stroke-width="6" stroke-linecap="round" transform="rotate(${m*6} 100 100)"/><circle cx="100" cy="100" r="8" fill="#4a3348"/>`;
+ return `<svg viewBox="0 0 200 200" width="300">${s}</svg>`}
+const NOTE={100:['#5a8fd8','RM1'],500:['#5bb381','RM5'],1000:['#e0605e','RM10'],2000:['#f0a04b','RM20'],5000:['#3aa6a6','RM50'],10000:['#8a63c9','RM100']};
+function cash(list){return list.map(v=>v<100?`<svg viewBox="0 0 70 70" width="${70+v*0.9}"><circle cx="35" cy="35" r="32" fill="${v===50?'#f3d27a':'#e3e3ea'}" stroke="${v===50?'#c99a00':'#9a9aa6'}" stroke-width="4"/><circle cx="35" cy="35" r="24" fill="none" stroke="${v===50?'#c99a00':'#9a9aa6'}" stroke-width="1.5" stroke-dasharray="3 3"/><text x="35" y="36" text-anchor="middle" font-size="22" font-weight="800" fill="#555">${v}</text><text x="35" y="52" text-anchor="middle" font-size="11" font-weight="700" fill="#666">sen</text></svg>`:`<svg viewBox="0 0 130 66" width="190"><rect x="2" y="2" width="126" height="62" rx="8" fill="${NOTE[v][0]}" stroke="#0003" stroke-width="3"/><circle cx="100" cy="33" r="18" fill="#fff4"/><text x="14" y="42" font-size="26" font-weight="800" fill="#fff">${NOTE[v][1]}</text></svg>`).join('')}
+const fmtM=s=>s<100?`${s} sen`:`RM${(s/100).toFixed(2)}`;
+const SHP={
+ bulatan:'<circle cx="100" cy="90" r="70" fill="#ff9fb0" stroke="#c2475f" stroke-width="6"/>',
+ segiempat:'<rect x="35" y="25" width="130" height="130" rx="4" fill="#7fc3ff" stroke="#3a78c4" stroke-width="6"/>',
+ tepat:'<rect x="15" y="45" width="170" height="95" rx="4" fill="#a6e3b8" stroke="#3f9e6c" stroke-width="6"/>',
+ segitiga:'<path d="M100 18L180 160H20z" fill="#ffd166" stroke="#c99a00" stroke-width="6" stroke-linejoin="round"/>',
+ kubus:'<path d="M50 60l40-30h80l-40 30z" fill="#bfe0ff"/><path d="M130 60l40-30v80l-40 30z" fill="#5d9ee6"/><rect x="50" y="60" width="80" height="80" fill="#8cc2ff"/><path d="M50 60l40-30h80v80l-40 30H50zM130 60v80M130 60l40-30" fill="none" stroke="#2e5f9e" stroke-width="5" stroke-linejoin="round"/>',
+ kuboid:'<path d="M20 70l35-30h125l-35 30z" fill="#ffd9b0"/><path d="M145 70l35-30v70l-35 30z" fill="#e89a52"/><rect x="20" y="70" width="125" height="70" fill="#ffbb7a"/><path d="M20 70l35-30h125v70l-35 30H20zM145 70v70M145 70l35-30" fill="none" stroke="#a8601f" stroke-width="5" stroke-linejoin="round"/>',
+ sfera:'<defs><radialGradient id="gs" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffb3c1"/><stop offset="1" stop-color="#e0607a"/></radialGradient></defs><circle cx="100" cy="90" r="70" fill="url(#gs)"/><ellipse cx="100" cy="90" rx="70" ry="18" fill="none" stroke="#c2475f" stroke-width="3" stroke-dasharray="6 6"/>',
+ silinder:'<path d="M50 40v100a50 16 0 0 0 100 0V40" fill="#a6e3b8" stroke="#3f9e6c" stroke-width="5"/><ellipse cx="100" cy="40" rx="50" ry="16" fill="#d4f3dd" stroke="#3f9e6c" stroke-width="5"/>',
+ kon:'<path d="M100 15L45 145a55 16 0 0 0 110 0z" fill="#ffd166" stroke="#c99a00" stroke-width="5" stroke-linejoin="round"/><path d="M45 145a55 16 0 0 1 110 0" fill="none" stroke="#c99a00" stroke-width="3" stroke-dasharray="6 5"/>',
+ piramid:'<path d="M100 15L30 140l90 20z" fill="#d9c4ff"/><path d="M100 15l20 145 55-35z" fill="#a988e6"/><path d="M100 15L30 140l90 20 55-35zM100 15l20 145" fill="none" stroke="#6a4bb0" stroke-width="5" stroke-linejoin="round"/>'
+};
+const shapeSvg=k=>`<svg viewBox="0 0 200 180" width="300">${SHP[k]}</svg>`;
+const shapeRow=ks=>`<svg viewBox="0 0 ${ks.length*110} 100" width="${ks.length*110}">${ks.map((k,i)=>k?`<g transform="translate(${i*110+5} 5) scale(.5)">${SHP[k]}</g>`:`<text x="${i*110+50}" y="70" text-anchor="middle" font-size="60" font-weight="800" fill="#ff7a8a">?</text>`).join('')}</svg>`;
+const bigT=s=>`<div class="big">${s}</div>`;
+
+/* ---------- question helpers ---------- */
+function near(a,lo,hi,sp){const s=new Set([a]);let g=0;while(s.size<4&&g++<200){const v=a+R(-sp,sp);if(v>=lo&&v<=hi)s.add(v)}let k=1;while(s.size<4)s.add(a+k++);return shuf([...s])}
+function opts(a,pool){const s=new Set([a]);for(const p of shuf([...pool]))if(s.size<4)s.add(p);let k=1;while(s.size<4&&typeof a==='number')s.add(a+k++);return shuf([...s])}
+const nO=(a,x=[])=>opts(a,[a+1,a-1,a+10,a-10,a+2,...x].filter(v=>v>=0));
+const carry=(a,b)=>{while(a||b){if(a%10+b%10>9)return true;a=a/10|0;b=b/10|0}return false};
+const borrow=(a,b)=>{while(b){if(b%10>a%10)return true;a=a/10|0;b=b/10|0}return false};
+function pair(alo,ahi,blo,bhi,ok){let a,b,i=0;do{a=R(alo,ahi);b=R(blo,bhi);i++}while(!ok(a,b)&&i<400);return[a,b]}
+const eq=(q,a,x)=>({q,v:'',a,o:nO(a,x)});
+const mO=(s,st)=>opts(s,[s+st,s-st,s+2*st,s+10,s-10,s+100].filter(x=>x>0)).map(fmtM);
+const hm=(h,m)=>`${h}:${String(m).padStart(2,'0')}`;
+const nm=()=>pick(NM);
+const twoNames=()=>{const a=shuf([...NM]);return[a[0],a[1]]};
+
+const G={
+ nombor(g,ti,s,L){
+  if(ti===0){const mx=g===1?[10,20,50][s-1]:[100,300,600][s-1],ty=R(0,2);
+   if(g===1&&s<3&&ty===0){const n=R(2,mx);return{q:L.count,v:apples(n),a:n,o:near(n,1,mx,3)}}
+   if(ty===1&&(g===2||s===3)){const n=R(g===1?11:101,mx);return{q:L.place,v:blocks(n),a:n,o:opts(n,[n+10,n-10,n+1,n-1,g===2?n+100:n].filter(x=>x>0&&x!==n))}}
+   const n=R(2,mx-1),af=R(0,1),a=af?n+1:n-1;return{q:af?L.after(n):L.before(n),v:bigT(n),a,o:opts(a,[n,a+1,a-1,af?n-1:n+1,a+10])}}
+  const mx=g===1?100:1000;
+  if(ti===1){const ty=R(0,4);
+   if(ty===0){const n=R(g===1?21:120,mx-1);return{q:L.place,v:blocks(n),a:n,o:opts(n,[n+10,n-10,n+1,n-1,g===1?(n%10)*10+Math.floor(n/10):n+100].filter(x=>x>0&&x!==n&&x<=mx))}}
+   if(ty===1){const n=g===1?R(21,99):R(111,999),ds=String(n).split(''),i=R(0,ds.length-2),d=+ds[i];if(!d)return G.nombor(g,ti,s,L);const a=d*10**(ds.length-1-i);return{q:L.val(d,n),v:bigT(n),a,o:opts(a,[d,d*10,d*100,d*1000].filter(x=>x!==a&&x<10000))}}
+   if(ty===2){const sp=g===1?9:90,b=R(sp+1,mx-sp-1),set=new Set();while(set.size<4)set.add(b+R(-sp,sp));const arr=shuf([...set]),q=R(0,1),a=q?Math.max(...arr):Math.min(...arr);return{q:q?L.max:L.min,v:'',a,o:arr}}
+   if(ty===3){const st=g===1?pick([2,5,10]):pick([2,5,10,100]),n0=st*R(1,Math.floor((mx-5*st)/st));const seq=[0,1,2,3].map(i=>n0+i*st),a=n0+4*st;return{q:L.next,v:bigT(seq.join(', ')+', ?'),a,o:nO(a,[a+st,a-1,a+1])}}
+   const n=g===1?R(11,99):R(101,999),a=g===1?Math.floor(n/10):Math.floor(n/100);return{q:g===1?L.tens(n):L.hund(n),v:bigT(n),a,o:near(a,0,9,3)}}
+  const ty=R(0,g===1?2:3);
+  if(ty===0){if(g===1){const tt=R(1,6),k=R(1,9-tt),a=tt*11+k;return{q:L.rid2(tt,k),v:'',a,o:opts(a,[tt*10+k,(tt+k)*10+tt,a+10,a-1,tt+k])}}
+   const h=R(3,9),d=R(1,h),o=R(0,9),a=h*100+(h-d)*10+o;return{q:L.rid3(h,d,o),v:'',a,o:opts(a,[h*100+(h+d>9?h:h+d)*10+o,h*100+d*10+o,a+100,a-10].filter(x=>x!==a&&x<1000))}}
+  if(ty===1){const n=g===1?2:3;const ds=shuf([1,2,3,4,5,6,7,8,9]).slice(0,3);const big=R(0,1),srt=[...ds].sort((a,b)=>big?b-a:a-b).slice(0,n);const a=+srt.join('');
+   const alt=[+[...srt].reverse().join(''),+[srt[1],srt[0],...srt.slice(2)].join(''),+(n===3?[srt[0],srt[2],srt[1]].join(''):[srt[0],(big?[...ds].sort((a,b)=>b-a)[2]:[...ds].sort()[2])].join(''))];
+   return{q:(big?L.bigD:L.smallD)(ds.join(', '),n),v:bigT(ds.join('  ')),a,o:opts(a,alt.filter(x=>x!==a))}}
+  if(ty===2){const st=g===1?pick([2,5,10]):pick([5,10,50,100]),len=4,dn=R(0,1);let n0=st*R(len,Math.floor(mx/st)-len);const seq=[0,1,2,3].map(i=>n0+(dn?-i:i)*st),mi=R(1,2),a=seq[mi];seq[mi]='?';return{q:L.miss,v:bigT(seq.join(', ')),a,o:nO(a,[a+st,a-st])}}
+  const n=R(101,989);if(n%10===5)return G.nombor(g,ti,s,L);const a=Math.round(n/10)*10;return{q:L.round(n),v:bigT(n),a,o:opts(a,[a+10,a-10,Math.round(n/100)*100,n].filter(x=>x!==a))}},
+ tambah(g,ti,s,L){
+  if(ti===0){let a,b,pic=0;
+   if(g===1){if(s===1){a=R(1,8);b=R(1,10-a);pic=1}else if(s===2){a=R(5,15);b=R(1,20-a);pic=a+b<=12}else[a,b]=pair(10,89,1,9,(a,b)=>!carry(a,b))}
+   else{if(s===1)[a,b]=pair(10,79,10,89,(a,b)=>!carry(a,b)&&a+b<100);else if(s===2)[a,b]=pair(100,989,1,9,(a,b)=>!carry(a,b));else[a,b]=pair(100,899,10,99,(a,b)=>!carry(a,b))}
+   const r=eq(`${a} + ${b} = ?`,a+b);if(pic)r.v=groups(1,a)+'<span class="big">+</span>'+groups(1,b);return r}
+  if(ti===1){const ty=R(0,3);
+   if(ty===0){const[a,b]=g===1?(s<3?pair(15,89,2,9,(a,b)=>carry(a,b)&&a+b<=100):pair(15,75,11,49,(a,b)=>carry(a,b)&&a+b<=100)):(s<3?pair(100,899,11,99,(a,b)=>carry(a,b)&&a+b<1000):pair(100,700,100,450,(a,b)=>carry(a,b)&&a+b<1000));return eq(`${a} + ${b} = ?`,a+b)}
+   if(ty===1){const c=g===1?R(10,20+s*15):R(100,300+s*120),a=R(1,c-1);return eq(`${a} + ? = ${c}`,c-a,[a,c])}
+   if(ty===2){const m=g===1?4+s*2:30+s*25,a=R(1,m),b=R(1,m),c=R(1,m);return eq(`${a} + ${b} + ${c} = ?`,a+b+c)}
+   const[a,b]=g===1?pair(20,80,5,20,(a,b)=>a+b<=100):pair(200,800,50,200,(a,b)=>a+b<1000);return eq(`${b} + ${a} = ?`,a+b)}
+  const ty=R(0,2),[n,m]=twoNames(),it=pick(L.it),M=g===1?1:10;
+  if(ty===0){const a=R(5,30)*M,b=R(2,20)*M,c=R(2,15)*M;const ans=a+b+c;return{q:L.add3(n,it,a,b,c),v:'',a:ans,o:nO(ans,[a+b,a+c])}}
+  if(ty===1){const S=R(30,90)*M,a=R(10,S/M-10)*M;return{q:L.sumMiss(n,m,it,S,a),v:'',a:S-a,o:nO(S-a,[S+a,a])}}
+  const a=R(8,30)*M,b=R(3,15)*M,ans=a+a+b;return{q:L.more(n,m,it,a,b),v:'',a:ans,o:nO(ans,[a+b,a+b+b,ans+b])}},
+ tolak(g,ti,s,L){
+  if(ti===0){let a,b,pic=0;
+   if(g===1){if(s===1){a=R(3,10);b=R(1,a-1);pic=1}else if(s===2){a=R(11,20);b=R(1,a-1);pic=a<=12}else[a,b]=pair(20,99,1,9,(a,b)=>!borrow(a,b))}
+   else{if(s===1)[a,b]=pair(30,99,10,89,(a,b)=>!borrow(a,b)&&b<a);else if(s===2)[a,b]=pair(100,999,1,9,(a,b)=>!borrow(a,b));else[a,b]=pair(150,999,10,99,(a,b)=>!borrow(a,b))}
+   const r=eq(`${a} − ${b} = ?`,a-b,[a+b>a?a:0]);if(pic)r.v=apples(a);return r}
+  if(ti===1){const ty=R(0,2);
+   if(ty===0){const[a,b]=g===1?(s<3?pair(20,99,2,9,borrow):pair(30,99,11,60,(a,b)=>borrow(a,b)&&b<a)):(s<3?pair(200,999,11,99,borrow):pair(300,999,100,600,(a,b)=>borrow(a,b)&&b<a));return eq(`${a} − ${b} = ?`,a-b,[a+b<=1000?a+b:a-b+20])}
+   if(ty===1){const a=g===1?R(15,30+s*12):R(150,400+s*110),c=R(1,a-2);return eq(`${a} − ? = ${c}`,a-c,[c])}
+   const a=g===1?R(30,99):R(300,999),b=R(Math.floor(a/3),a-5);return eq(L.diff(a,b),a-b,[a+b])}
+  const ty=R(0,2),n=nm(),it=pick(L.it),M=g===1?1:10;
+  if(ty===0){const a=R(15,50)*M,b=R(3,a/M-5)*M,c=R(2,15)*M,ans=a-b+c;return{q:L.birds(a,b,c),v:'',a:ans,o:nO(ans,[a-b-c>0?a-b-c:a+b+c,a+b-c,a-b])}}
+  if(ty===1){const a=R(25,90)*M,b=R(3,a/M/3)*M,c=R(3,a/M/3)*M,ans=a-b-c;return{q:L.give2(n,it,a,b,c),v:'',a:ans,o:nO(ans,[a-b,a-c,a-b+c])}}
+  const b=R(5,30)*M,c=R(5,40)*M,ans=b+c;return{q:L.rev(n,it,b,c),v:'',a:ans,o:nO(ans,[c-b>0?c-b:c+1,c,ans+10])}},
+ darab(g,ti,s,L){
+  if(ti===0){const tb=[[2,10],[5],[2,5,10]][s-1],tt=pick(tb),n=R(1,s===3?10:6),p=tt*n,pic=s<3&&p<=30;return{q:pic?L.groups(n,tt):`${n} × ${tt} = ?`,v:pic?groups(n,tt):'',a:p,o:nO(p,[p+tt,p-tt,n+tt])}}
+  if(ti===1){const tt=s<=2?pick([3,4]):pick([2,3,4,5,10]),n=R(2,10),p=tt*n,ty=R(0,2);
+   if(ty===0)return eq(`${n} × ${tt} = ?`,p,[p+tt,p-tt,n+tt]);
+   if(ty===1)return{q:`? × ${tt} = ${p}`,v:'',a:n,o:near(n,1,12,3)};
+   const k=R(2,5);return eq(Array(k).fill(tt).join(' + ')+' = ?',k*tt,[k+tt,(k+1)*tt])}
+  const ty=R(0,2);
+  if(ty===0){const tt=pick([2,3,4,5,10]),n=R(3,9);return eq(L.boxes(tt,n),tt*n,[tt+n,tt*(n+1)])}
+  if(ty===1){const tt=pick([3,4,5]),n=R(2,6),z=R(1,tt);const a=tt*n-z;return eq(L.bags(n,tt,z),a,[tt*n,tt*n+z,a-1])}
+  const n=R(3,10);return eq(L.wheels(n),4*n,[4+n,4*(n-1)])},
+ bahagi(g,ti,s,L){
+  if(ti===0){const tb=[[2,10],[5],[2,5,10]][s-1],tt=pick(tb),n=R(1,s===3?10:6),p=tt*n,pic=s<3&&p<=20;return{q:pic?L.share(p,tt):`${p} ÷ ${tt} = ?`,v:pic?groups(1,p):'',a:n,o:near(n,1,12,3)}}
+  if(ti===1){const tt=s<=2?pick([3,4]):pick([2,3,4,5,10]),n=R(2,10),p=tt*n,ty=R(0,2);
+   if(ty===0)return{q:`${p} ÷ ${tt} = ?`,v:'',a:n,o:near(n,1,12,3)};
+   if(ty===1)return{q:`${p} ÷ ? = ${n}`,v:'',a:tt,o:opts(tt,[2,3,4,5,10,n].filter(x=>x!==tt))};
+   return{q:L.relate(tt,n,p),v:'',a:n,o:opts(n,[tt,p,n+1,n-1].filter(x=>x>0&&x!==n))}}
+  const ty=R(0,2),tt=pick([2,3,4,5]),n=R(2,9),p=tt*n;
+  if(ty===0)return{q:L.shareBox(p,tt),v:'',a:n,o:opts(n,[p-tt,n+1,n-1,tt].filter(x=>x>0&&x!==n))};
+  if(ty===1)return{q:L.grpOf(p,tt),v:'',a:n,o:opts(n,[p+tt,n+1,n-1,tt].filter(x=>x>0&&x!==n))};
+  const a=R(Math.ceil(p/3),p-2),b=p-a;return{q:L.share2(nm(),a,b,tt),v:'',a:n,o:opts(n,[Math.floor(a/tt)||n+2,p,n+1,n-1].filter(x=>x>0&&x!==n))}},
+ wang(g,ti,s,L){
+  if(ti===0){let list=[];
+   if(g===1){if(s===1){const k=R(2,4);for(let i=0;i<k;i++)list.push(pick([10,20]))}else if(s===2){const k=R(2,4);for(let i=0;i<k;i++)list.push(pick([5,10,20,50]))}else{const k=R(2,4);for(let i=0;i<k;i++)list.push(pick([100,500,1000]))}}
+   else{const k=R(1,s+1);for(let i=0;i<k;i++)list.push(pick([100,500,1000,2000,5000]));if(s>1){const c=R(1,s);for(let i=0;i<c;i++)list.push(pick([10,20,50]))}}
+   list.sort((a,b)=>b-a);const sum=list.reduce((a,b)=>a+b,0),st=sum<100?5:sum<1000?(sum%100?10:100):(sum%100?50:100);return{q:L.money,v:cash(list),a:fmtM(sum),o:mO(sum,st),sm:1}}
+  if(ti===1){const ty=R(0,2),[i1,i2]=shuf([...L.items]);
+   if(ty===0){if(g===1){const x=R(1,9)*5,y=R(1,(95-x)/5)*5;return{q:L.price2(i1,fmtM(x),i2,fmtM(y)),v:'',a:fmtM(x+y),o:mO(x+y,5),sm:1}}
+    const x=R(10,60)*10,y=R(5,40)*10;return{q:L.price2(i1,fmtM(x),i2,fmtM(y)),v:'',a:fmtM(x+y),o:mO(x+y,10),sm:1}}
+   if(ty===1){if(g===1){const h=pick([500,1000,2000]),x=R(1,h/100-1)*100;return{q:L.change(nm(),fmtM(h),i1,fmtM(x)),v:'',a:fmtM(h-x),o:mO(h-x,100),sm:1}}
+    const h=pick([1000,2000,5000]),x=R(10,h/10-10)*10;return{q:L.change(nm(),fmtM(h),i1,fmtM(x)),v:'',a:fmtM(h-x),o:mO(h-x,50),sm:1}}
+   const list=[];const k=R(2,3+Math.floor(s/2));for(let i=0;i<k;i++)list.push(pick(g===1?[100,500,1000,2000]:[1000,2000,5000,10000]));if(g===2)list.push(pick([10,20,50]));list.sort((a,b)=>b-a);const sum=list.reduce((a,b)=>a+b,0);if(sum>10000&&g===1)return G.wang(g,ti,s,L);return{q:L.money,v:cash(list),a:fmtM(sum),o:mO(sum,sum%100?50:100),sm:1}}
+  const ty=R(0,g===1?1:2);
+  if(ty===0){const k=R(2,4),p=R(2,g===1?3:9),h=g===1?pick([10,20]):pick([20,50]);if(k*p>=h)return G.wang(g,ti,s,L);const a=(h-k*p)*100;return{q:L.buy2(nm(),h,k,p),v:'',a:fmtM(a),o:mO(a,100).concat().slice(0,4),sm:1}}
+  if(ty===1){if(g===1){const a=R(2,8),b=R(1,6),v=(a*5+b)*100;return{q:L.notes(a,b),v:'',a:fmtM(v),o:opts(fmtM(v),[fmtM((a+b)*100),fmtM((a*5)*100),fmtM((a+b*5)*100),fmtM(v+500)]),sm:1}}
+   const w=R(2,10),n=R(3,8),v=w*n*100;return{q:L.save(w,n),v:'',a:fmtM(v),o:opts(fmtM(v),[fmtM((w+n)*100),fmtM(v+w*100),fmtM(v-w*100),fmtM(v+100),fmtM(v+500)]),sm:1}}
+  const a=R(5,30)*100+pick([0,50]),b=R(2,10)*100,ans=a+a+b;return{q:L.moreM(fmtM(a),fmtM(b)),v:'',a:fmtM(ans),o:opts(fmtM(ans),[fmtM(a+b),fmtM(a+b+b),fmtM(ans+100),fmtM(ans-50)]),sm:1}},
+ masa(g,ti,s,L){
+  const clk=mins=>{const h=R(1,12),m=pick(mins),a=hm(h,m);const alt=[hm(h%12+1,m),hm(h,(m+30)%60),hm((h+10)%12+1,m),hm(m/5||12,(h*5)%60),hm(h,(m+15)%60),hm(h,(m+5)%60)];return{q:L.clock,v:clock(h,m),a,o:opts(a,alt)}};
+  const day=()=>{const i=R(0,6),af=R(0,1),a=L.days[(i+(af?1:6))%7];return{q:af?L.dayA(L.days[i]):L.dayB(L.days[i]),v:'',a,o:opts(a,L.days.filter(d=>d!==L.days[i])),sm:1}};
+  const mon=()=>{const i=R(0,11),af=R(0,1),a=L.mons[(i+(af?1:11))%12];return{q:af?L.monA(L.mons[i]):L.monB(L.mons[i]),v:'',a,o:opts(a,L.mons.filter(d=>d!==L.mons[i])),sm:1}};
+  if(ti===0){if(g===1)return s===1?clk([0]):s===2?clk([0,30]):day();return s===1?clk([0,30]):s===2?clk([0,15,30,45]):pick([day,mon])()}
+  if(ti===1){const ty=R(0,3);
+   if(ty===0)return clk(g===1?[0,30]:[0,5,10,15,20,25,30,35,40,45,50,55]);if(ty===1)return day();if(ty===2)return mon();
+   return g===1?{q:L.week,v:'',a:7,o:shuf([5,6,7,8])}:{q:L.hourMin,v:'',a:60,o:shuf([30,50,60,100])}}
+  const ty=R(0,g===1?2:3);
+  if(ty===0){const i=R(0,6),n=R(2,6),a=L.days[(i+n)%7];return{q:L.dayL(L.days[i],n),v:'',a,o:opts(a,L.days.filter(d=>d!==L.days[i])),sm:1}}
+  if(ty===1){if(g===1){const i=R(0,6),a=L.days[(i+2)%7];return{q:L.yest(L.days[i]),v:'',a,o:opts(a,[L.days[(i+1)%7],L.days[(i+3)%7],L.days[(i+6)%7]]),sm:1}}
+   const h=R(1,10),m0=R(0,6)*5,d=R(3,11)*5,tot=m0+d;const a=hm(h+Math.floor(tot/60),tot%60);return{q:L.endT(hm(h,m0),d),v:'',a,o:opts(a,[hm(h,d),hm(h+1,m0+d>55?5:m0+d),hm(h,(tot+10)%60),hm(h+1,m0)]),sm:1}}
+  if(ty===2){if(g===1){const h=R(7,10),n=R(2,3),a=hm(h+n,0);return{q:L.hrsL(hm(h,0),n),v:'',a,o:opts(a,[hm(h+n+1,0),hm(h+n-1,0),hm(h,n*10),hm(h+n,30)]),sm:1}}
+   const h=R(1,10),m0=R(0,8)*5,d=R(2,11)*5,e=m0+d;const a=`${d} ${L.minW}`;return{q:L.dur(hm(h,m0),hm(h+Math.floor(e/60),e%60)),v:'',a,o:opts(a,[d+5,d-5,d+10,60-d].filter(x=>x>0&&x!==d).map(x=>`${x} ${L.minW}`)),sm:1}}
+  const n=R(2,5);return{q:L.weeks(n),v:'',a:7*n,o:nO(7*n,[7+n,7*(n+1)])}},
+ bentuk(g,ti,s,L){
+  const two=['bulatan','segiempat','tepat','segitiga'],three=['kubus','kuboid','sfera','silinder','kon','piramid'];
+  const name=set=>{const k=pick(set);return{q:L.shape,v:shapeSvg(k),a:L.sh[k],o:opts(L.sh[k],set.map(x=>L.sh[x])),sm:1}};
+  if(ti===0)return name(s===1?two:s===2?three:pick([two,three]));
+  if(ti===1){const ty=R(0,3);
+   if(ty===0){const k=pick(['segiempat','tepat','segitiga','bulatan']),a={segitiga:3,bulatan:0}[k]??4;return{q:pick([L.sides,L.corners]),v:shapeSvg(k),a,o:[0,3,4,5]}}
+   if(ty===1){const k=pick(three),a={kubus:6,kuboid:6,piramid:5,kon:1,silinder:2,sfera:0}[k];return{q:L.faces,v:shapeSvg(k),a,o:opts(a,[0,1,2,4,5,6,8].filter(x=>x!==a))}}
+   if(ty===2){const a=L.sh.sfera;return{q:L.noC,v:'',a,o:opts(a,['kubus','kuboid','piramid','kon'].map(x=>L.sh[x])),sm:1}}
+   return name(pick([two,three]))}
+  const ty=R(0,2);
+  if(ty===0){const[k,q]=pick([['kubus',L.rC],['sfera',L.rS],['kon',L.rK],['silinder',L.rY],['piramid',L.rP]]);const a=L.sh[k];return{q,v:'',a,o:opts(a,three.filter(x=>x!==k).map(x=>L.sh[x])),sm:1}}
+  if(ty===1){const a=R(1,4),b=R(1,3),ans=a*3+b*4;return eq(L.totS(a,b),ans,[a+b,a*4+b*3,ans+3])}
+  const p=shuf([...two]).slice(0,R(2,3)),row=[];for(let i=0;i<5;i++)row.push(p[i%p.length]);const a=L.sh[p[5%p.length]];return{q:L.patt,v:shapeRow([...row,null]),a,o:opts(a,two.map(x=>L.sh[x])),sm:1}}
+};
+function makeQ(k,lv){const L=t();let ti=tierOf(lv);
+ if(ti===1&&Math.random()<(9-lv)/10)return G[k](S.g,0,3,L);
+ if(lv===9&&Math.random()<.3)return G[k](S.g,1,5,L);
+ return G[k](S.g,ti,ti===0?lv:ti===1?lv-3:0,L)}
+
+/* ---------- scratchpad ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');let strokes=[],cur=null,penSeen=false,col='#4a3348',erase=false;
+function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);redraw()}
+const padRO=new ResizeObserver(fit);padRO.observe(cv);
+function seg(st,a,b){cx.globalCompositeOperation=st.e?'destination-out':'source-over';cx.strokeStyle=st.c;cx.lineCap=cx.lineJoin='round';cx.lineWidth=st.e?28:2+5*(b[2]||.5);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
+function redraw(){cx.clearRect(0,0,cv.width,cv.height);for(const st of strokes){const p=st.p;if(p.length===1)seg(st,p[0],[p[0][0]+.1,p[0][1],p[0][2]]);for(let i=1;i<p.length;i++)seg(st,p[i-1],p[i])}}
+const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,e.pointerType==='pen'?e.pressure:.5]};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;e.preventDefault();cv.setPointerCapture(e.pointerId);cur={c:col,e:erase,p:[pt(e)],id:e.pointerId};strokes.push(cur);seg(cur,cur.p[0],[cur.p[0][0]+.1,cur.p[0][1],cur.p[0][2]])});
+cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==cur.id)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e]){const p=pt(ev);seg(cur,cur.p[cur.p.length-1],p);cur.p.push(p)}});
+const endS=e=>{if(cur&&e.pointerId===cur.id)cur=null};cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
+const clearPad=()=>{strokes=[];redraw()};
+$('#tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='clr')return clearPad();erase=!!b.dataset.e;if(b.dataset.c)col=b.dataset.c;[...$('#tools').children].forEach(x=>x.classList.toggle('on',x===b))};
+
+/* ---------- quiz flow ---------- */
+let Q={};
+function intro(){const L=t(),ti=tierOf(Q.lv),[p,ex]=L.I[Q.k][ti];$('#ib').style.setProperty('--c',COL[Q.k][0]);$('#ib').textContent=`${L.lvl} ${Q.lv} · ${L.tiers[ti]}`;$('#ih').textContent=L[Q.k];$('#ip').textContent=p;$('#ie').textContent=`${L.eg}: ${ex}`;$('#it').textContent=L.tip;$('#igo').textContent=L.go;$('#ov').classList.add('on')}
+$('#igo').onclick=()=>$('#ov').classList.remove('on');$('#qhelp').onclick=intro;
+function start(k,lv){Q={k,lv,i:0,ok:0,res:[]};const L=t();$('#qtag').style.setProperty('--c',COL[k][0]);$('#qtag').textContent=`${L[k]} · ${L.lvl} ${lv}`;$('#padl').textContent=L.pad;$('#clr').textContent=L.clr;show('quiz');fit();next();intro()}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+function dots(){$('#dots').innerHTML=Array.from({length:10},(_,i)=>`<i class="${Q.res[i]===1?'ok':Q.res[i]===0?'no':i===Q.i?'cur':''}"></i>`).join('')}
+let last='';
+function next(){if(Q.i>=10)return done();let q,n=0;do{q=makeQ(Q.k,Q.lv);n++}while(q.q+q.a===last&&n<6);last=q.q+q.a;Q.q=q;
+ dots();const qt=$('#qt');qt.textContent=q.q;qt.className='qt'+(/=/.test(q.q)&&q.q.length<26?' eq':q.q.length>45?' long':'');$('#vis').innerHTML=q.v;$('#fb').className='fb';clearPad();
+ $('#ans').className='ans';$('#ans').innerHTML=q.o.map(o=>`<button class="${q.sm?'sm':''}">${o}</button>`).join('')}
+$('#ans').onclick=e=>{const b=e.target.closest('button');if(!b||$('#ans').classList.contains('lock'))return;
+ const right=b.textContent===String(Q.q.a);$('#ans').classList.add('lock');const fb=$('#fb');
+ if(right){b.classList.add('ok');Q.ok++;Q.res[Q.i]=1;fb.textContent=pick(t().ok);fb.className='fb ok show';ding(1)}
+ else{b.classList.add('no');Q.res[Q.i]=0;[...$('#ans').children].forEach(x=>{if(x.textContent===String(Q.q.a))x.classList.add('ok')});fb.textContent=t().no(Q.q.a);fb.className='fb show';ding(0)}
+ Q.i++;dots();setTimeout(next,right?1300:2600)};
+function done(){const L=t(),s=Q.ok,st=s>=9?3:s>=7?2:s>=5?1:0,key=sk(Q.k,Q.lv);if(st>(ST[key]||0)){ST[key]=st;save()}
+ $('#rh').textContent=L.res[st];$('#rp').textContent=L.score(s);
+ $('#rs').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 40 40" class="${i<=st?'pop':'off'}" style="animation-delay:${i*.25}s"><use href="#st"/></svg>`).join('');
+ const nx=Q.lv<10&&open(Q.k,Q.lv+1);$('#again').textContent=nx?L.nextL:L.again;$('#again').dataset.n=nx?1:0;$('#menu').textContent=L.menu;show('res');if(st)setTimeout(()=>ding(2),300)}
+$('#again').onclick=()=>start(Q.k,Q.lv+(+$('#again').dataset.n));$('#menu').onclick=$('#qback').onclick=()=>levels(Q.k);
+let AC;function ding(k){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const notes=k===1?[660,880]:k===2?[523,659,784,1047]:[300,240];
+ notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+i*.12;o.type=k?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.25,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.25);o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+.3)})}catch(e){}}
+home();
+if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.host)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
