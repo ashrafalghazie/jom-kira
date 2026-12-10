@@ -555,16 +555,26 @@ function Pad(cv,tool){const cx=cv.getContext('2d');let strokes=[],cur=null;
  function draw(st){if(st.h)return path(st);const p=st.p;if(p.length===1)seg(st,p[0],[p[0][0]+.1,p[0][1],p[0][2]]);for(let i=1;i<p.length;i++)seg(st,p[i-1],p[i])}
  function redraw(){cx.clearRect(0,0,cv.width,cv.height);strokes.forEach(draw)}
  const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,e.pointerType==='pen'?e.pressure:.5]};
- cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;e.preventDefault();cv.setPointerCapture(e.pointerId);const tl=tool();cur={c:tl.c,e:tl.e,h:tl.h,p:[pt(e)],id:e.pointerId};strokes.push(cur);draw(cur)});
- cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==cur.id)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e]){const p=pt(ev);if(!cur.h)seg(cur,cur.p[cur.p.length-1],p);cur.p.push(p)}if(cur.h)redraw()});
- const endS=e=>{if(cur&&e.pointerId===cur.id)cur=null};cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
- return{fit,clear(){strokes=[];redraw()}}}
+ function down(e){const tl=tool();cur={c:tl.c,e:tl.e,h:tl.h,p:[pt(e)],id:e.pointerId};strokes.push(cur);draw(cur)}
+ function move(e){if(!cur||e.pointerId!==cur.id)return false;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e]){const p=pt(ev);if(!cur.h)seg(cur,cur.p[cur.p.length-1],p);cur.p.push(p)}if(cur.h)redraw();return true}
+ function up(e,dropTap){if(!cur||e.pointerId!==cur.id)return;if(dropTap){const p=cur.p,a=p[0];if(p.every(q=>Math.abs(q[0]-a[0])<8&&Math.abs(q[1]-a[1])<8)){strokes.pop();redraw()}}cur=null}
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;e.preventDefault();cv.setPointerCapture(e.pointerId);down(e)});
+ cv.addEventListener('pointermove',move);
+ cv.addEventListener('pointerup',e=>up(e));cv.addEventListener('pointercancel',e=>up(e));
+ return{fit,down,move,up,clear(){strokes=[];redraw()}}}
 const toolbar=(el,clr,state)=>{el.onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.x)return;if(b.classList.contains('clr'))return clr();state.e=!!b.dataset.e;state.h=!!b.dataset.h;if(b.dataset.c)state.c=b.dataset.c;[...el.querySelectorAll('button:not(.clr):not([data-x])')].forEach(x=>x.classList.toggle('on',x===b))}};
 const PT={c:'#4a3348'},IT={c:'#ff5a6e'};
 const pad=Pad($('#cv'),()=>PT),ink=Pad($('#ink'),()=>IT);
 const fit=()=>{pad.fit();ink.fit()},clearPad=()=>{pad.clear();ink.clear()};
 toolbar($('#tools'),()=>pad.clear(),PT);toolbar($('#itools'),()=>ink.clear(),IT);
 const setInk=on=>{$('#quiz').classList.toggle('inkon',on);$('#qink').classList.toggle('on',on)};
+/* Apple Pencil draws on the question and answers anytime; a pencil tap still presses buttons */
+{const qz=$('#quiz');let pid=null;
+ qz.addEventListener('pointerdown',e=>{if(e.pointerType!=='pen'||qz.classList.contains('inkon')||e.target.closest('#pad,.bar,.itools,.ov'))return;penSeen=true;pid=e.pointerId;ink.down(e)});
+ qz.addEventListener('pointermove',e=>{if(e.pointerId===pid)ink.move(e)});
+ const fin=e=>{if(e.pointerId===pid){ink.up(e,true);pid=null}};qz.addEventListener('pointerup',fin);qz.addEventListener('pointercancel',fin);
+ qz.addEventListener('touchmove',e=>{const t0=e.touches[0];if(t0&&t0.touchType==='stylus'&&!e.target.closest('#pad'))e.preventDefault()},{passive:false});
+ qz.addEventListener('touchstart',e=>{const t0=e.touches[0];if(t0&&t0.touchType==='stylus'&&e.target.closest('.card'))e.preventDefault()},{passive:false});}
 $('#qink').onclick=()=>setInk(!$('#quiz').classList.contains('inkon'));$('#idone').onclick=()=>setInk(false);
 
 /* ---------- quiz flow ---------- */
